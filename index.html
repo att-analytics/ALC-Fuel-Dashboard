@@ -402,6 +402,15 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
 .exec-logout { color: #B91C1C; border-color: #FCA5A5; }
 .exec-logout:hover { background: #FEF2F2; }
 
+/* Nhập Leader: thay thế theo khoảng ngày */
+.imp-replace { margin: 8px 0 4px; padding: 8px 10px; background: #F8FAFC; border: 1px solid var(--line); border-radius: 8px; font-size: 12.5px; display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; }
+.imp-replace input[type=date] { font: inherit; padding: 2px 6px; border: 1px solid var(--line); border-radius: 6px; }
+.imp-replace-note { flex-basis: 100%; color: var(--muted); font-size: 11.5px; }
+.imp-removed { margin: 6px 0; font-size: 12px; }
+.imp-removed summary { cursor: pointer; color: #B91C1C; font-weight: 600; }
+.imp-removed table { border-collapse: collapse; margin-top: 6px; width: 100%; max-height: 260px; }
+.imp-removed th, .imp-removed td { text-align: left; padding: 3px 6px; border-bottom: 1px solid #F1F5F9; white-space: nowrap; }
+
     </style>
 </head>
 <body>
@@ -1909,17 +1918,38 @@ async function onImportFiles(fileList) {
         try {
             item.parsed = parseImportAoa(await readFileAoa(file));
             if (!item.parsed.rows.length) throw new Error('File không có dòng dữ liệu hợp lệ.');
-            item.state = 'checking'; item.message = 'Đang đối chiếu với Google Sheet…';
-            renderImportFiles();
-            const res = await callApi('import_data', { kind: item.parsed.kind, rows: item.parsed.rows, fileName: file.name, dryRun: true });
-            item.result = res;
-            item.state = res && res.ok ? ((res.added > 0 || res.updated > 0) ? 'ready' : 'nothing') : 'error';
-            item.message = res && res.ok ? '' : ((res && res.message) || 'Lỗi khi đối chiếu.');
+            if (item.parsed.kind === 'leader') {
+                const iso = s => s ? `${s.slice(6, 10)}-${s.slice(3, 5)}-${s.slice(0, 2)}` : '';
+                item.opts = { replace: true, from: iso(item.parsed.from), to: iso(item.parsed.to) };
+            }
+            await checkImportItem(item);
         } catch (e) {
             item.state = 'error'; item.message = e.message;
         }
         renderImportFiles();
     }
+}
+
+// Tham số gửi kèm khi nhập Leader: thay thế toàn bộ lệnh trong khoảng Ngày HT (Code.gs 2.9)
+function importOptsPayload(item) {
+    const o = item.opts;
+    if (!o) return {};
+    return { replaceRange: !!o.replace, replaceFrom: o.from ? 'D:' + o.from : '', replaceTo: o.to ? 'D:' + o.to : '' };
+}
+async function checkImportItem(item) {
+    item.state = 'checking'; item.message = 'Đang đối chiếu với Google Sheet…';
+    renderImportFiles();
+    const res = await callApi('import_data', Object.assign({ kind: item.parsed.kind, rows: item.parsed.rows, fileName: item.name, dryRun: true }, importOptsPayload(item)));
+    item.result = res;
+    item.state = res && res.ok ? ((res.added > 0 || res.updated > 0 || res.removed > 0) ? 'ready' : 'nothing') : 'error';
+    item.message = res && res.ok ? '' : ((res && res.message) || 'Lỗi khi đối chiếu.');
+    renderImportFiles();
+}
+async function changeImportOpts(idx, field, value) {
+    const item = IMPORT_FILES[idx];
+    if (!item || !item.opts) return;
+    item.opts[field] = value;
+    try { await checkImportItem(item); } catch (e) { item.state = 'error'; item.message = e.message; renderImportFiles(); }
 }
 
 async function commitImport(idx) {
@@ -1928,7 +1958,7 @@ async function commitImport(idx) {
     item.state = 'writing'; item.message = 'Đang ghi vào Google Sheet…';
     renderImportFiles();
     try {
-        const res = await callApi('import_data', { kind: item.parsed.kind, rows: item.parsed.rows, fileName: item.name, dryRun: false });
+        const res = await callApi('import_data', Object.assign({ kind: item.parsed.kind, rows: item.parsed.rows, fileName: item.name, dryRun: false }, importOptsPayload(item)));
         item.result = res;
         item.state = res && res.ok ? 'done' : 'error';
         item.message = (res && res.message) || '';
@@ -1961,6 +1991,11 @@ function renderImportFiles() {
                 + (p.errors.length ? `<span class="txt-bad">Dòng lỗi: <b>${p.errors.length}</b></span>` : '') + `</div>`
                 + (p.errors.length ? `<div class="imp-errors">${p.errors.slice(0, 50).map(escapeHtml).join('<br>')}</div>` : '');
         }
+        if (it.opts && it.state !== 'done') {
+            stats += `<div class="imp-replace"><label><input type="checkbox" ${it.opts.replace ? 'checked' : ''} onchange="changeImportOpts(${idx}, 'replace', this.checked)"> <b>Thay thế toàn bộ lệnh trong khoảng Ngày HT</b></label>`
+                + `<span>từ <input type="date" value="${it.opts.from}" ${it.opts.replace ? '' : 'disabled'} onchange="changeImportOpts(${idx}, 'from', this.value)"> đến <input type="date" value="${it.opts.to}" ${it.opts.replace ? '' : 'disabled'} onchange="changeImportOpts(${idx}, 'to', this.value)"></span>`
+                + `<div class="imp-replace-note">Đặt đúng khoảng "Ngày hoàn thành" đã chọn khi xuất file. Lệnh trong khoảng này mà không còn trong file (đã xoá / sửa Loại lệnh, R/H trên Leader) sẽ được gỡ khỏi sheet và lưu bản sao; bấm Hoàn tác để khôi phục. File phải xuất đủ mọi lệnh trong khoảng (không lọc khách hàng / xe).</div></div>`;
+        }
         if (it.state === 'reading' || it.state === 'checking' || it.state === 'writing') status = `<div class="imp-status info">${escapeHtml(it.message)}</div>`;
         else if (it.state === 'error') status = `<div class="imp-status err">${escapeHtml(it.message)}</div>`;
         else if (r) {
@@ -1971,9 +2006,11 @@ function renderImportFiles() {
                     ? `<b>${formatNum(r.added)}</b> dòng mới${r.updated ? ` · <b>${formatNum(r.updated)}</b> dòng sẽ được cập nhật` : ''}${r.duplicates ? ` · <b>${formatNum(r.duplicates)}</b> dòng không đổi` : ''} sẽ ghi vào sheet 'Bảo trì PT'`
                     : isUpsert
                     ? `<b>${formatNum(r.added)}</b> dòng lệnh mới sẽ được thêm${r.updated ? ` · <b>${formatNum(r.updated)}</b> dòng lệnh đã có sẽ được cập nhật (có thay đổi)` : ''}${r.duplicates ? ` · <b>${formatNum(r.duplicates)}</b> dòng không đổi` : ''}`
+                      + (r.replace ? ` · khoảng ${escapeHtml(r.replaceFrom)} → ${escapeHtml(r.replaceTo)}: sheet đang có <b>${formatNum(r.inRangeBefore)}</b> lệnh${r.removed ? `, <b class="txt-bad">${formatNum(r.removed)}</b> lệnh không còn trên Leader sẽ được gỡ` : ', không có lệnh nào phải gỡ'}` : '')
                     : `<b>${formatNum(r.added)}</b> dòng mới sẽ được ghi vào '${IMPORT_KINDS[p.kind].sheet}' (từ dòng ${formatNum(r.startRow)})${r.duplicates ? ` · <b>${formatNum(r.duplicates)}</b> dòng đã có, sẽ bỏ qua` : ''}`;
-                status = `<div class="imp-status ${unk ? 'warn' : 'info'}">${what}.${unk}</div>`;
-                const btnText = `Ghi vào Google Sheet (${formatNum(r.added)} mới${r.updated ? ', ' + formatNum(r.updated) + ' cập nhật' : ''})`;
+                const rmList = (r.removedList || []).length ? `<details class="imp-removed"><summary>Xem ${formatNum(r.removed)} lệnh sẽ bị gỡ</summary><table><thead><tr><th>Số lệnh</th><th>Ngày HT</th><th>Loại lệnh</th><th>R/H</th><th>Khách hàng</th><th>Xe</th><th>Cont 1</th></tr></thead><tbody>${r.removedList.map(x => `<tr><td>${escapeHtml(String(x.sl))}</td><td>${escapeHtml(x.ht)}</td><td>${escapeHtml(String(x.ll))}</td><td>${escapeHtml(String(x.rh))}</td><td>${escapeHtml(String(x.kh))}</td><td>${escapeHtml(String(x.bs))}</td><td>${escapeHtml(String(x.c1 || ''))}</td></tr>`).join('')}</tbody></table>${r.removed > r.removedList.length ? `<div class="txt-muted">… và ${formatNum(r.removed - r.removedList.length)} lệnh khác</div>` : ''}</details>` : '';
+                status = `<div class="imp-status ${unk || r.removed ? 'warn' : 'info'}">${what}.${unk}</div>${rmList}`;
+                const btnText = `Ghi vào Google Sheet (${formatNum(r.added)} mới${r.updated ? ', ' + formatNum(r.updated) + ' cập nhật' : ''}${r.removed ? ', gỡ ' + formatNum(r.removed) : ''})`;
                 actions = `<div class="imp-actions"><button class="alc-btn-primary" onclick="commitImport(${idx})">${btnText}</button><button class="tool-btn" onclick="removeImportFile(${idx})">Bỏ file này</button></div>`;
             } else if (it.state === 'nothing') status = `<div class="imp-status ok">${isUpsert ? `Không có lệnh mới hay thay đổi (${formatNum(r.duplicates)} dòng đã có, giống hệt).` : `Tất cả ${formatNum(r.duplicates)} dòng đã có trong sheet, không cần ghi thêm.`}</div>`;
             else if (it.state === 'done') status = `<div class="imp-status ok">${escapeHtml(r.message || 'Đã ghi.')} ${escapeHtml(r.build?.message || '')}</div>`;
@@ -1987,7 +2024,7 @@ async function loadImportLog() {
     try {
         const res = await callApi('import_log');
         if (!res?.ok) { body.innerHTML = `<tr><td colspan="8" class="txt-bad" style="padding:12px;">${escapeHtml(res?.message || 'Không tải được lịch sử.')}</td></tr>`; return; }
-        body.innerHTML = res.log.length ? res.log.map(l => `<tr><td style="white-space:nowrap;">${escapeHtml(l.at)}</td><td>${escapeHtml(l.by)}</td><td>${escapeHtml(l.kind)}</td><td>${escapeHtml(l.file)}</td><td class="num">${formatNum(l.added)}${l.updated ? `<span class="chg txt-muted">+${formatNum(l.updated)} cập nhật</span>` : ''}</td><td class="num txt-muted">${formatNum(l.dup)}</td><td style="white-space:nowrap;">${escapeHtml(l.from)} → ${escapeHtml(l.to)}</td><td class="${String(l.status).startsWith('Đã ghi') ? 'txt-good' : 'txt-muted'}">${escapeHtml(l.status)}</td></tr>`).join('')
+        body.innerHTML = res.log.length ? res.log.map(l => `<tr><td style="white-space:nowrap;">${escapeHtml(l.at)}</td><td>${escapeHtml(l.by)}</td><td>${escapeHtml(l.kind)}</td><td>${escapeHtml(l.file)}</td><td class="num">${formatNum(l.added)}${l.updated ? `<span class="chg txt-muted">+${formatNum(l.updated)} cập nhật</span>` : ''}${l.removed ? `<span class="chg txt-bad">−${formatNum(l.removed)} gỡ</span>` : ''}</td><td class="num txt-muted">${formatNum(l.dup)}</td><td style="white-space:nowrap;">${escapeHtml(l.from)} → ${escapeHtml(l.to)}</td><td class="${String(l.status).startsWith('Đã ghi') ? 'txt-good' : 'txt-muted'}">${escapeHtml(l.status)}</td></tr>`).join('')
             : '<tr><td colspan="8" class="txt-muted" style="text-align:center; padding:16px;">Chưa có lần nhập nào.</td></tr>';
     } catch (e) {
         body.innerHTML = `<tr><td colspan="8" class="txt-bad" style="padding:12px;">Lỗi kết nối: ${escapeHtml(e.message)}</td></tr>`;

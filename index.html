@@ -345,31 +345,19 @@ body.exec-present .exec-kpi .k-l, body.exec-present .exec-kpi .k-d, body.exec-pr
 body.exec-present .exec-chart { height: 300px; }
 body.exec-present .exec-chips span { font-size: 13px; }
 
-/* In / PDF: 1 trang A4 dọc */
-body.exec-printing .exec-sheet { width: 760px; max-width: 760px; }
-body.exec-printing .exec-chart { height: 170px; }
-@page { size: A4 portrait; margin: 8mm; }
+/* In / PDF: trọn 1 tờ A4 hoặc A3 – báo cáo giữ bố cục màn hình ở bề rộng cố định rồi được thu nhỏ (zoom) vừa khổ giấy.
+   Khổ giấy (@page) do app.js ghi vào thẻ <style id="execPageStyle"> khi bấm In. */
+body.exec-onepage .exec-sheet { max-width: none; margin: 0; }
+/* A4 (bản gọn): bỏ biểu đồ 8 tuần / từng ngày, biểu đồ xe có lệnh và bảng mooc theo ngày; biểu đồ thấp hơn */
+body.exec-compact .exec-sec3 .exec-row-a, body.exec-compact .exec-maint-chartbox, body.exec-compact .exec-mooc-tablebox { display: none; }
+body.exec-compact .exec-maint-row { grid-template-columns: 1fr; }
+body.exec-compact .exec-sec3 .exec-chart { height: 175px; }
 @media print {
     body.on-exec { background: #fff !important; display: block; }
-    body.on-exec .sidebar, body.on-exec .top-header, body.on-exec .no-print, body.on-exec .alc-toast, body.on-exec #alc-login-overlay { display: none !important; }
+    body.on-exec .sidebar, body.on-exec .top-header, body.on-exec .no-print, body.on-exec .alc-toast, body.on-exec #alc-login-overlay, body.on-exec .sidebar-handle-btn { display: none !important; }
     body.on-exec .main { margin: 0 !important; padding: 0 !important; animation: none !important; }
-    body.on-exec .exec-sheet { box-shadow: none; border: none; padding: 0; width: 100%; max-width: none; margin: 0; }
-    body.on-exec .exec-kpi .k-v { font-size: 18px; }
-    body.on-exec .exec-summary { font-size: 11.5px; padding: 7px 10px 7px 24px; line-height: 1.5; }
-    body.on-exec .exec-table { font-size: 10.5px; }
-    body.on-exec .exec-table td, body.on-exec .exec-table th { padding: 2px 5px; }
-    body.on-exec .exec-sec { margin-bottom: 9px; }
-    body.on-exec .exec-chart { height: 170px; }
-    body.on-exec .exec-h { font-size: 11.5px; margin-bottom: 4px; }
-    body.on-exec .exec-head { padding-bottom: 6px; margin-bottom: 8px; }
-    body.on-exec .exec-pending .exec-kpi { padding: 4px 8px; }
-    body.on-exec .exec-pending .k-v { display: none; }
-    body.on-exec .exec-chips span { font-size: 9.5px; padding: 1px 5px; }
-    body.on-exec .exec-watch-h { font-size: 10.5px; }
-    body.on-exec .exec-grid2 { gap: 12px; }
+    body.on-exec .exec-sheet { box-shadow: none; border: none; padding: 0; }
     body.on-exec .preview-banner, body.on-exec [class*="preview"] { display: none !important; }
-    body.on-exec .exec-kpi { padding: 6px 8px; }
-    body.on-exec .exec-kpi .k-d, body.on-exec .exec-kpi .k-s { font-size: 9.5px; }
     body.on-exec * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 }
 @media screen and (max-width: 900px) { .exec-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } .exec-grid2 { grid-template-columns: 1fr; } }
@@ -380,23 +368,14 @@ body.exec-printing .exec-chart { height: 170px; }
 .exec-plan-g { display: inline-block; min-width: 34px; font-size: 10px; font-weight: 700; color: #0B4F75; background: #E6F1F8; border-radius: 4px; padding: 0 5px; margin-right: 6px; text-align: center; }
 body.exec-present .exec-plan, body.exec-present .exec-maint-empty { font-size: 14px; }
 body.exec-present .exec-chart-sm { height: 260px; }
-@media print { body.on-exec #execTeamSec { break-before: page; page-break-before: always; padding-top: 2mm; } body.on-exec .exec-chart-sm { height: 200px; } body.on-exec .exec-plan { font-size: 9.5px; line-height: 1.4; } body.on-exec .exec-foot-note { font-size: 9px; } }
-body.exec-printing .exec-chart-sm { height: 200px; }
 .exec-sec3 { display: flex; flex-direction: column; gap: 10px; }
 .exec-sec3.month-mode .exec-row-b { order: 1; }
 .exec-sec3.month-mode .exec-row-a { order: 2; grid-template-columns: 1fr; }
 .exec-sec3.month-mode #execTrendBox { display: none; }
 .exec-sec3.month-mode #chartExecDaily { height: 180px; }
 .exec-sec3 .exec-foot-note { order: 3; margin-top: -4px; }
-@media print { body.on-exec .exec-sec3 { gap: 6px; } body.on-exec .exec-sec3.month-mode #chartExecDaily { height: 140px; } }
-body.exec-printing .exec-sec3.month-mode #chartExecDaily { height: 140px; }
 .exec-sec3.month-mode .exec-foot-note { order: 2; margin-top: -4px; }
 .exec-sec3.month-mode .exec-row-a { order: 3; }
-@media print {
-    body.on-exec .exec-sec3.month-mode .exec-row-a { display: none; }
-    body.on-exec .exec-sec3:not(.month-mode) .exec-chart { height: 150px; }
-}
-body.exec-printing .exec-sec3:not(.month-mode) .exec-chart { height: 150px; }
 
 #execTeamTable td:first-child { white-space: nowrap; }
 
@@ -413,6 +392,12 @@ html.embed-mode .main { margin-left: 0 !important; padding: 10px 12px !important
 html.embed-mode body { background: #fff; }
 html.embed-mode .exec-sheet { max-width: none; box-shadow: none; }
 html.embed-mode .exec-toolbar { box-shadow: none; }
+
+/* Mục 6: khối Xe đầu kéo / Rơ mooc */
+.exec-subh { font-size: 12px; font-weight: 700; color: #334155; margin: 2px 0 6px; padding-left: 8px; border-left: 3px solid #0B6FA4; }
+.exec-kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.exec-mooc-table th:first-child, .exec-mooc-table td:first-child { white-space: nowrap; }
+.exec-plan { font-size: 11.5px; line-height: 1.55; }
 
     </style>
 </head>
@@ -761,6 +746,10 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
                 <div style="flex:1;"></div>
                 <a class="tool-btn embed-only" href="?view=exec" target="_blank" rel="noopener" style="text-decoration:none;">Mở trang đầy đủ ↗</a>
                 <button class="tool-btn" id="btnExecPresent" onclick="toggleExecPresent()">Trình chiếu</button>
+                <select id="selExecPaper" class="tool-input" title="Khổ giấy khi in / xuất PDF – báo cáo được thu gọn vừa 1 tờ">
+                    <option value="A4">Khổ A4 (1 tờ, bản gọn)</option>
+                    <option value="A3">Khổ A3 (1 tờ, đầy đủ)</option>
+                </select>
                 <button class="tool-btn" onclick="printExecReport()">In / Xuất PDF</button>
             </div>
             <div class="exec-sheet" id="execSheet">
@@ -1189,8 +1178,8 @@ function parseLeaderExport(aoa) {
 // Mỗi chỉ tiêu theo ngày -> 1 dòng [ngày, nhóm, mã, chỉ tiêu, giá trị, ghi chú]; ghi chú tuần và kế hoạch tuần sau cũng thành dòng.
 const MAINT_CODES = [
     ['xe', /đủ điều kiện hoạt động/, 'san_sang'], ['xe', /dừng hoạt động|chờ tuyển/, 'dung'], ['xe', /^bảo dưỡng/, 'bao_duong'],
-    ['xe', /^sửa chữa/, 'sua_chua'], ['xe', /đại tu/, 'dai_tu'], ['xe', /bàn giao/, 'ban_giao'], ['xe', /kiểm định/, 'kiem_dinh'],
-    ['xe', /^sơn/, 'son'], ['xe', /garage|trung tu/, 'garage'], ['xe', /kiểm tra thực tế/, 'kiem_tra'],
+    ['xe', /^sửa chữa/, 'sua_chua'], ['xe', /garage|trung tu/, 'garage'], ['xe', /đại tu/, 'dai_tu'], ['xe', /bàn giao/, 'ban_giao'], ['xe', /kiểm định/, 'kiem_dinh'],
+    ['xe', /^sơn/, 'son'], ['xe', /kiểm tra thực tế/, 'kiem_tra'],
     ['mooc', /đủ điều kiện hoạt động/, 'san_sang'], ['mooc', /^bảo dưỡng/, 'bao_duong'], ['mooc', /^sửa chữa/, 'sua_chua'],
     ['mooc', /^sơn/, 'son'], ['mooc', /hết hạn/, 'het_han'], ['mooc', /kiểm định/, 'kiem_dinh'], ['mooc', /^rửa/, 'rua'],
     ['mooc', /kiểm tra thực tế/, 'kiem_tra']
@@ -4030,13 +4019,42 @@ function toggleExecPresent(force) {
     if (b) b.innerText = EXEC_PRESENT ? 'Thoát trình chiếu' : 'Trình chiếu';
     setTimeout(resizeExecCharts, 60);
 }
-function printExecReport() {
-    document.body.classList.add('exec-printing');
+// In / Xuất PDF trọn 1 tờ: đặt báo cáo ở bề rộng cố định, đo chiều cao rồi thu nhỏ (zoom) cho vừa khổ giấy.
+// A4: bản gọn (bỏ biểu đồ 8 tuần / từng ngày) để chữ không quá nhỏ; A3: đầy đủ.
+const EXEC_PAPER = { A4: { w: 210, h: 297, design: 1000 }, A3: { w: 297, h: 420, design: 1100 } };
+let EXEC_ONEPAGE = false;
+function prepareExecOnePage(paper) {
+    const P = EXEC_PAPER[paper] || EXEC_PAPER.A4, margin = 6, pxPerMm = 96 / 25.4;
+    let st = document.getElementById('execPageStyle');
+    if (!st) { st = document.createElement('style'); st.id = 'execPageStyle'; document.head.appendChild(st); }
+    st.textContent = `@page { size: ${paper === 'A3' ? 'A3' : 'A4'} portrait; margin: ${margin}mm; }`;
+    document.body.classList.add('exec-onepage');
+    document.body.classList.toggle('exec-compact', paper !== 'A3');
+    const sheet = document.getElementById('execSheet');
+    sheet.style.zoom = '';
+    sheet.style.width = P.design + 'px';
+    sheet.style.padding = '0';
     resizeExecCharts();
-    setTimeout(() => window.print(), 150);
+    const H = sheet.offsetHeight;
+    const pw = (P.w - 2 * margin) * pxPerMm, ph = (P.h - 2 * margin) * pxPerMm;
+    sheet.style.zoom = String(Math.min(pw / P.design, ph / H) * 0.95);
+    EXEC_ONEPAGE = true;
 }
-window.addEventListener('beforeprint', () => { if (CURRENT_TAB === 'exec_report') { document.body.classList.add('exec-printing'); resizeExecCharts(); } });
-window.addEventListener('afterprint', () => { document.body.classList.remove('exec-printing'); setTimeout(resizeExecCharts, 60); });
+function cleanupExecOnePage() {
+    if (!EXEC_ONEPAGE) return;
+    EXEC_ONEPAGE = false;
+    document.body.classList.remove('exec-onepage', 'exec-compact');
+    const sheet = document.getElementById('execSheet');
+    sheet.style.zoom = ''; sheet.style.width = ''; sheet.style.padding = '';
+    const st = document.getElementById('execPageStyle'); if (st) st.textContent = '';
+    setTimeout(resizeExecCharts, 60);
+}
+function printExecReport() {
+    prepareExecOnePage(document.getElementById('selExecPaper').value);
+    setTimeout(() => window.print(), 300);
+}
+window.addEventListener('beforeprint', () => { if (CURRENT_TAB === 'exec_report' && !EXEC_ONEPAGE) prepareExecOnePage((document.getElementById('selExecPaper') || {}).value || 'A4'); });
+window.addEventListener('afterprint', cleanupExecOnePage);
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && EXEC_PRESENT) toggleExecPresent(false); });
 
 // ---- Mục 6 của Báo cáo tổng quan: sửa chữa, bảo dưỡng (báo cáo tuần TLG, sheet "Bảo trì PT") ----
@@ -4049,19 +4067,22 @@ function execMaintStats(fromD, toD) {
         const g = r[1] === 'Đầu kéo' ? 'xe' : (r[1] === 'Mooc' ? 'mooc' : null);
         if (!g || typeof r[4] !== 'number') return;
         const o = day[r[0]] || (day[r[0]] = { xe: {}, mooc: {} });
-        o[g][r[2]] = r[4];
+        const code = r[2] === 'dai_tu' && /garage/i.test(r[3] || '') ? 'garage' : r[2];   // file cũ: dòng "…sửa chữa tại Garage" từng bị ghi mã dai_tu
+        o[g][code] = r[4];
     });
     const days = Object.keys(day).sort();
     const avg = (g, c) => { const v = days.map(d => day[d][g][c]).filter(x => typeof x === 'number'); return v.length ? v.reduce((s, x) => s + x, 0) / v.length : null; };
     const sum = (g, c) => days.reduce((s, d) => s + (day[d][g][c] || 0), 0);
+    const last = (g, c) => { for (let i = days.length - 1; i >= 0; i--) if (typeof day[days[i]][g][c] === 'number') return day[days[i]][g][c]; return null; };   // số tồn cuối kỳ
     const notes = rows.filter(r => r[1] === 'Ghi chú tuần').map(r => String(r[4]));
     return {
         days, day, notes,
         xeReady: avg('xe', 'san_sang'), xeTotal: avg('xe', 'tong'), xeStop: avg('xe', 'dung'),
         xeRepairDays: sum('xe', 'sua_chua'), xeRepairAvg: avg('xe', 'sua_chua'), xeMaint: sum('xe', 'bao_duong'), xeInspect: sum('xe', 'kiem_dinh'),
         xeOverhaul: avg('xe', 'dai_tu'), xeGarage: sum('xe', 'garage'),
-        moocReady: avg('mooc', 'san_sang'), moocTotal: avg('mooc', 'tong'), moocExpired: avg('mooc', 'het_han'),
-        moocMaint: sum('mooc', 'bao_duong'), moocRepair: sum('mooc', 'sua_chua'), moocInspect: sum('mooc', 'kiem_dinh')
+        moocReady: avg('mooc', 'san_sang'), moocTotal: last('mooc', 'tong'), moocExpired: last('mooc', 'het_han'),
+        moocMaint: sum('mooc', 'bao_duong'), moocRepair: sum('mooc', 'sua_chua'), moocRepairAvg: avg('mooc', 'sua_chua'), moocInspect: sum('mooc', 'kiem_dinh'),
+        moocCheck: sum('mooc', 'kiem_tra'), moocPaint: sum('mooc', 'son'), moocWash: sum('mooc', 'rua')
     };
 }
 
@@ -4112,9 +4133,23 @@ function renderExecMaint(ctx) {
         kpi('Sửa chữa xe đầu kéo', luot != null ? formatNum(luot) : formatNum(M.xeRepairDays), luot != null ? `lượt · ${formatNum(luotXe)} xe` : 'xe-ngày', `${formatNum(M.xeRepairDays)} xe-ngày nằm sửa (BQ ${f1(M.xeRepairAvg)} xe/ngày)`,
             P.days.length ? execDelta(M.xeRepairDays, P.xeRepairDays, prevLbl, true) : ''),
         kpi('Bảo dưỡng · kiểm định', `${formatNum(M.xeMaint)} · ${formatNum(M.xeInspect)}`, 'xe', `đại tu / garage: ${formatNum(M.xeGarage)}`, ''),
-        kpi('Xe dừng, chờ tài xế', f1(M.xeStop), 'xe', 'bình quân mỗi ngày', P.days.length ? execDelta(M.xeStop || 0, P.xeStop || 0, prevLbl, true) : ''),
-        kpi('Mooc sẵn sàng', f1(M.moocReady), `/ ${f1(M.moocTotal)} mooc`, `${rMo == null ? '' : fmt1(rMo) + '% · '}${f1(M.moocExpired)} mooc hết hạn lưu hành`, ptDelta(rMo, rMoP))
+        kpi('Xe dừng, chờ tài xế', f1(M.xeStop), 'xe', 'bình quân mỗi ngày', P.days.length ? execDelta(M.xeStop || 0, P.xeStop || 0, prevLbl, true) : '')
     ].join('');
+    // Rơ mooc (mục II báo cáo TLG)
+    const kpisMooc = [
+        kpi('Mooc sẵn sàng', f1(M.moocReady), `/ ${f1(M.moocTotal)} mooc`, `${rMo == null ? '' : fmt1(rMo) + '% · '}bình quân mỗi ngày`, ptDelta(rMo, rMoP)),
+        kpi('Mooc hết hạn lưu hành', f1(M.moocExpired), 'mooc', `tại ngày ${dd(M.days[M.days.length - 1])}`, (P.days.length && P.moocExpired != null) ? execDelta(M.moocExpired || 0, P.moocExpired || 0, prevLbl, true) : ''),
+        kpi('Sửa chữa mooc', formatNum(M.moocRepair), 'mooc-ngày', `BQ ${f1(M.moocRepairAvg)} mooc/ngày nằm sửa`, P.days.length ? execDelta(M.moocRepair, P.moocRepair, prevLbl, true) : ''),
+        kpi('Bảo dưỡng mooc', formatNum(M.moocMaint), 'mooc-ngày', `sơn: ${formatNum(M.moocPaint)} · rửa: ${formatNum(M.moocWash)}`, ''),
+        kpi('Kiểm định · kiểm tra', `${formatNum(M.moocInspect)} · ${formatNum(M.moocCheck)}`, 'lượt', 'xét kiểm định · kiểm tra thực tế', '')
+    ].join('');
+    // Bảng mooc theo ngày (≤ 10 ngày) hoặc theo tuần
+    const moocRows = [['san_sang', 'Sẵn sàng'], ['sua_chua', 'Sửa chữa'], ['bao_duong', 'Bảo dưỡng'], ['kiem_dinh', 'Kiểm định'], ['het_han', 'Hết hạn lưu hành']];
+    let moocCols;
+    if (M.days.length <= 10) moocCols = M.days.map(d => ({ h: dd(d), days: [d] }));
+    else { const g = {}; M.days.forEach(d => { const w = isoWeekOf(new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10))); (g[w] || (g[w] = [])).push(d); }); moocCols = Object.keys(g).sort().map(w => ({ h: 'T' + parseInt(w.slice(-2), 10), days: g[w] })); }
+    const cell = (code, ds) => { const v = ds.map(d => M.day[d].mooc[code]).filter(x => typeof x === 'number'); if (!v.length) return '–'; return ds.length === 1 ? formatNum(v[0]) : (code === 'san_sang' || code === 'het_han' ? fmtXe(v.reduce((a, b) => a + b, 0) / v.length) : formatNum(v.reduce((a, b) => a + b, 0))); };
+    const moocTable = `<table class="exec-table exec-mooc-table"><thead><tr><th>${M.days.length <= 10 ? 'Mooc theo ngày' : 'Mooc theo tuần (sẵn sàng, hết hạn: BQ)'}</th>${moocCols.map(c => `<th class="num">${c.h}</th>`).join('')}</tr></thead><tbody>${moocRows.map(([c, l]) => `<tr><td>${l}</td>${moocCols.map(col => `<td class="num">${cell(c, col.days)}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 
     // Kế hoạch: ngày kế hoạch gần nhất trong khoảng (đầu kỳ+1 … cuối kỳ+1)
     const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
@@ -4123,14 +4158,18 @@ function renderExecMaint(ctx) {
     const planD = planDates[planDates.length - 1];
     const plan = planD ? MAINT_ROWS.filter(r => r[0] === planD && /^KH /.test(r[1])) : [];
     const planLine = g => plan.filter(r => r[1] === g && r[4] !== '').map(r => `${escapeHtml(r[3].replace(/\s*\(.*\)\s*$/, ''))} <b>${escapeHtml(String(r[4]).replace(/\s+/g, ' ').replace(/^0(\d)/, '$1'))}</b>`).join(' · ');
-    const planHtml = plan.length ? `<div class="exec-watch-h" style="margin-top:6px;">Kế hoạch tuần từ ${dd(planD)}</div><ul class="exec-plan">${[['KH Đầu kéo', 'Xe'], ['KH Mooc', 'Mooc']].map(([g, l]) => { const t = planLine(g); return t ? `<li><span class="exec-plan-g">${l}</span>${t}</li>` : ''; }).join('')}</ul>` : '';
+    const planHtml = g => { const t = plan.length ? planLine(g) : ''; return t ? `<div class="exec-watch-h" style="margin-top:6px;">Kế hoạch tuần từ ${dd(planD)}</div><div class="exec-plan">${t}</div>` : ''; };
     const otherNotes = M.notes.map(n => n.replace(/^(Đầu kéo|Mooc):\s*/, '')).filter(n => !/lượt sửa chữa/i.test(n) && !/^\d+\s*lượt\s*=/i.test(n));
 
-    box.innerHTML = `<div class="exec-kpis">${kpis}</div>
-        <div class="exec-grid2" style="margin-top:10px;">
-            <div><div class="exec-watch-h">Số xe có lệnh mỗi ngày (Leader)</div><div id="chartExecMaint" class="exec-chart exec-chart-sm"></div></div>
-            <div>${luotDetail ? `<div class="exec-watch-h">Chi tiết sửa chữa: ${escapeHtml(luotDetail)}</div>` : ''}${otherNotes.length ? `<div class="exec-foot-note">${otherNotes.map(escapeHtml).join('<br>')}</div>` : ''}${planHtml}</div>
-        </div>`;
+    box.innerHTML = `<div class="exec-subh">Xe đầu kéo</div>
+        <div class="exec-kpis exec-kpis-4">${kpis}</div>
+        <div class="exec-grid2 exec-maint-row" style="margin-top:8px;">
+            <div class="exec-maint-chartbox"><div class="exec-watch-h">Số xe có lệnh mỗi ngày (Leader)</div><div id="chartExecMaint" class="exec-chart exec-chart-sm"></div></div>
+            <div>${luotDetail ? `<div class="exec-watch-h">Chi tiết sửa chữa: ${escapeHtml(luotDetail)}</div>` : ''}${otherNotes.length ? `<div class="exec-foot-note">${otherNotes.map(escapeHtml).join('<br>')}</div>` : ''}${planHtml('KH Đầu kéo')}</div>
+        </div>
+        <div class="exec-subh" style="margin-top:12px;">Rơ mooc</div>
+        <div class="exec-kpis">${kpisMooc}</div>
+        <div style="margin-top:8px;"><div class="exec-mooc-tablebox">${moocTable}</div>${planHtml('KH Mooc')}</div>`;
 
     const xl = M.days.map(d => { const t = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); return `${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][t.getDay()]} ${dd(d)}`; });
     Plotly.react('chartExecMaint', [
@@ -4139,7 +4178,8 @@ function renderExecMaint(ctx) {
 
     return `Phương tiện: bình quân <b>${f1(M.xeReady)}/${f1(M.xeTotal)} xe đầu kéo sẵn sàng</b>${rXe != null ? ` (${fmt1(rXe)}%)` : ''}`
         + (luot != null ? `, ${formatNum(luot)} lượt sửa chữa trên ${formatNum(luotXe)} xe` : `, ${formatNum(M.xeRepairDays)} xe-ngày nằm sửa`)
-        + (useRate != null ? `; đội xe khai thác ${fmt1(useRate)}% số xe sẵn sàng` : '') + '.';
+        + (useRate != null ? `; đội xe khai thác ${fmt1(useRate)}% số xe sẵn sàng` : '')
+        + (M.moocReady != null ? `; rơ mooc sẵn sàng ${f1(M.moocReady)}/${f1(M.moocTotal)}${rMo != null ? ` (${fmt1(rMo)}%)` : ''}${M.moocExpired ? `, ${f1(M.moocExpired)} mooc hết hạn lưu hành` : ''}` : '') + '.';
 }
 
 // ---- Báo cáo tổng quan: so sánh theo tháng (kỳ lương) – tổng từng kỳ và tới cùng ngày thứ N ----

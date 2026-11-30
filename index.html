@@ -1516,7 +1516,16 @@ function hydrateDashboardPayload(payload) {
 const START_PARAMS = new URLSearchParams(location.search);
 const EMBED_MODE = START_PARAMS.get('embed') === '1';
 let START_VIEW_DONE = false;
-if (EMBED_MODE) document.documentElement.classList.add('embed-mode');
+if (EMBED_MODE) {
+    document.documentElement.classList.add('embed-mode');
+    // Báo chiều cao trang cho portal (React, SharePoint…) để khung iframe tự cao theo nội dung, không có thanh cuộn kép.
+    // Chỉ gửi con số chiều cao, không gửi dữ liệu báo cáo.
+    if (window.parent !== window && 'ResizeObserver' in window) {
+        let lastH = 0;
+        const post = () => { const h = Math.ceil(document.documentElement.scrollHeight); if (Math.abs(h - lastH) > 4) { lastH = h; window.parent.postMessage({ type: 'alc-att-report-height', height: h }, '*'); } };
+        window.addEventListener('DOMContentLoaded', () => { new ResizeObserver(post).observe(document.body); post(); });
+    }
+}
 function applyStartView() {
     if (START_VIEW_DONE) return;
     START_VIEW_DONE = true;

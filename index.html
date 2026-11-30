@@ -601,7 +601,7 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
                     <div class="card-head">
                         <div>
                             <div class="section-heading" id="leaderDailyTitle">Sản lượng cont và số lệnh từng ngày</div>
-                            <div class="chart-note" style="margin-bottom:0;">Theo tuần đang chọn ở ô bên phải; cont là sản lượng quy đổi, lệnh là số dòng lệnh hoàn thành.</div>
+                            <div class="chart-note" style="margin-bottom:0;">Theo tuần đang chọn ở ô bên phải; cont là số cont thật (dòng có hàng, không tính ATS, mỗi cont 1 lần/tuần), lệnh là số dòng lệnh hoàn thành.</div>
                         </div>
                         <select id="selLeaderDailyWeek" class="tool-input" onchange="document.getElementById('selLeaderDetailWeek').value=this.value; renderLeaderDailyCmdTableFromUI();"></select>
                     </div>
@@ -1417,7 +1417,7 @@ function renderInsights(chips) {
     box.innerHTML = (chips || []).map(c => `<div class="insight-chip ${c.level}"><span class="tag">${escapeHtml(c.tag)}</span><span>${c.html}</span></div>`).join('');
 }
 
-// Đơn vị theo dõi của tab Điều vận: 'cont' (sản lượng quy đổi) hoặc 'lenh' (số dòng lệnh)
+// Đơn vị theo dõi của tab Điều vận: 'cont' (số cont thật) hoặc 'lenh' (số dòng lệnh)
 let LEADER_METRIC = 'cont';
 const orderMetric = r => LEADER_METRIC === 'cont' ? Number(r.sc || 0) : 1;
 const metricUnit = () => LEADER_METRIC === 'cont' ? 'cont' : 'lệnh';
@@ -2416,7 +2416,7 @@ const LEADER_TABLE_COLS = [
     { key: 'di', label: 'Điểm đi', type: 'str', placeholder: 'Điểm đi...' },
     { key: 'den', label: 'Điểm đến', type: 'str', placeholder: 'Điểm đến...' },
     { key: 'ht', label: 'Ngày HT', type: 'date_dmy', placeholder: 'dd/mm/yyyy' },
-    { key: 'sc', label: 'Cont', type: 'num', placeholder: '0,5 / 1' }
+    { key: 'sc', label: 'Cont', type: 'num', placeholder: '0 / 1 / 2' }
 ];
 
 const TX_STATUS = {
@@ -2772,7 +2772,7 @@ const fmtXe = v => (v == null || !isFinite(v)) ? '–' : formatNum(Math.floor(v 
 
 /**
  * Làm tròn sản lượng cont nhất quán giữa ngày – tuần – tháng.
- * Cont quy đổi có phần lẻ 0,5; làm tròn riêng từng con số thì cộng các ngày sẽ lệch tổng tuần / tháng.
+ * (Từ 30/11/2026 cont là số nguyên – cont thật – nên cách này không làm thay đổi số; giữ để tổng luôn khớp nếu có số lẻ.)
  * Cách làm: cộng dồn theo ngày, làm tròn số cộng dồn; số của khoảng ngày [a, b] = R(lũy kế tới b) − R(lũy kế trước a).
  * Nhờ vậy các ngày cộng lại đúng bằng tuần, đúng bằng tháng; chênh so với số thật luôn dưới 1 cont.
  */
@@ -3018,7 +3018,7 @@ function renderLeaderTab(isWeekMode, ySel, pStart, pEnd, wStart, wEnd, custSel, 
     let periodTraces;
     if (LEADER_METRIC === 'cont') {
         periodTitle.innerText = isWeekMode ? 'Sản lượng cont theo tuần' : 'Sản lượng cont theo kỳ lương';
-        document.getElementById('leaderPeriodNote').innerText = 'Tổng sản lượng cont quy đổi của các lệnh trong bộ lọc.';
+        document.getElementById('leaderPeriodNote').innerText = 'Số cont thật: dòng có hàng (H), không tính khách ATS, mỗi số cont đếm 1 lần trong tuần.';
         legendEl.innerHTML = '';
         periodTraces = [{
             x: xP, y: yT, name: 'Sản lượng cont', type: 'bar', marker: { color: C.s1 },
@@ -4007,7 +4007,7 @@ function renderExecReport() {
     document.getElementById('execSummary').innerHTML = sum.map(s => `<li>${s}</li>`).join('');
 
     const now = new Date();
-    document.getElementById('execFooter').innerText = `Nguồn: dữ liệu lệnh Leader (sản lượng cont quy đổi theo quy tắc ATT) · ALC Fleet Analytics · lập lúc ${dShort(now)}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    document.getElementById('execFooter').innerText = `Nguồn: dữ liệu lệnh Leader (cont thật: dòng có hàng, không tính ATS, mỗi cont 1 lần/tuần) · ALC Fleet Analytics · lập lúc ${dShort(now)}/${now.getFullYear()} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
 function resizeExecCharts() {

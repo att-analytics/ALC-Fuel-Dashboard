@@ -399,6 +399,9 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
 .exec-mooc-table th:first-child, .exec-mooc-table td:first-child { white-space: nowrap; }
 .exec-plan { font-size: 11.5px; line-height: 1.55; }
 
+.exec-logout { color: #B91C1C; border-color: #FCA5A5; }
+.exec-logout:hover { background: #FEF2F2; }
+
     </style>
 </head>
 <body>
@@ -751,6 +754,7 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
                     <option value="A3">Khổ A3 (1 tờ, đầy đủ)</option>
                 </select>
                 <button class="tool-btn" onclick="printExecReport()">In / Xuất PDF</button>
+                <button class="tool-btn embed-only exec-logout" id="btnExecLogout" onclick="handleAlcLogout()" title="Đăng xuất khỏi báo cáo">Đăng xuất</button>
             </div>
             <div class="exec-sheet" id="execSheet">
                 <div class="exec-head">
@@ -1676,6 +1680,8 @@ function applyUserPermissions(user) {
     if (!user?.id) return;
     document.getElementById("sb-user-id").innerText = `${user.id} · ${user.role || 'Viewer'}`;
     document.getElementById("sb-user-role").innerText = user.name || "ALC Member";
+    const lo = document.getElementById("btnExecLogout");
+    if (lo) { lo.innerText = `Đăng xuất (${user.id})`; lo.title = `${user.name || user.id} · bấm để đăng xuất`; }
     const isAdmin = user.role === "Admin";
     document.getElementById("nav-admin-item").style.display = "block";
     document.getElementById("nav-admin-label").innerText = isAdmin ? "Quản lý tài khoản" : "Đổi mật khẩu";

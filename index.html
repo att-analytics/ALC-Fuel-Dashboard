@@ -1564,11 +1564,17 @@ const storeToken = (token, keep) => {
 const clearToken = () => { try { sessionStorage.removeItem(SESSION_KEY); localStorage.removeItem(SESSION_KEY); } catch (e) {} };
 
 async function callApi(action, data) {
-    const res = await fetch(GAS_API_URL, {
-        method: "POST",
-        headers: { "Content-Type": "text/plain;charset=utf-8" },
-        body: JSON.stringify(Object.assign({ action, token: CURRENT_TOKEN }, data || {}))
-    });
+    let res;
+    try {
+        res = await fetch(GAS_API_URL, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(Object.assign({ action, token: CURRENT_TOKEN }, data || {}))
+        });
+    } catch (e) {
+        // Apps Script lỗi ngoài ý muốn hoặc chạy quá 6 phút trả về trang lỗi của Google -> trình duyệt chỉ báo "Failed to fetch"
+        throw new Error('Máy chủ (Apps Script) không trả lời: có thể do mất mạng hoặc xử lý quá giới hạn 6 phút. Admin xem chi tiết tại Apps Script → Lần thực thi (Executions).');
+    }
     const json = await res.json();
     if (json && json.expired) { clearToken(); idbClear(); setLoginResumeState(false); showLoginOverlay("Phiên đăng nhập đã hết hạn, vui lòng đăng nhập lại."); }
     return json;

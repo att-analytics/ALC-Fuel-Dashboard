@@ -411,6 +411,17 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
 .imp-removed table { border-collapse: collapse; margin-top: 6px; width: 100%; max-height: 260px; }
 .imp-removed th, .imp-removed td { text-align: left; padding: 3px 6px; border-bottom: 1px solid #F1F5F9; white-space: nowrap; }
 
+/* Nút đo tốc độ (chỉ Admin) */
+.perf-chip { position: fixed; left: 12px; bottom: 12px; z-index: 900; font-size: 12px; }
+.perf-chip > button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 4px 10px; cursor: pointer; box-shadow: var(--shadow); color: var(--ink); }
+.perf-panel { display: none; position: absolute; left: 0; bottom: 34px; width: 460px; max-width: 90vw; background: #fff; border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 10px 12px; }
+.perf-panel.open { display: block; }
+.perf-head { display: flex; justify-content: space-between; align-items: center; font-weight: 700; margin-bottom: 6px; }
+.perf-panel table { width: 100%; border-collapse: collapse; }
+.perf-panel td { padding: 3px 4px; border-bottom: 1px solid #F1F5F9; }
+.perf-panel td.num { text-align: right; white-space: nowrap; font-weight: 600; }
+.perf-note { color: var(--muted); font-size: 11px; margin-top: 6px; }
+
     </style>
 </head>
 <body>
@@ -1486,6 +1497,53 @@ function populateCustomerDropdown() {
         custList.map(c => `<option value="${escapeHtml(c)}" ${c === prevVal ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
 }
 
+// ================= ĐO THỜI GIAN TẢI TRANG (Admin xem bằng nút ⏱) =================
+const ALC_PERF = { steps: [], tabs: [] };
+function perfStep(name, ms, note) { ALC_PERF.steps.push({ name, ms: Math.round(ms), note: note || '' }); updatePerfChip(); }
+const perfNow = () => performance.now();
+function perfPlotlyInfo() {
+    const e = performance.getEntriesByType('resource').find(x => /plotly/.test(x.name));
+    return e ? { ms: Math.round(e.duration), kb: Math.round((e.transferSize || e.encodedBodySize || 0) / 1024), cached: e.transferSize === 0 } : null;
+}
+function perfReport() {
+    const nav = performance.getEntriesByType('navigation')[0];
+    const lines = [];
+    if (nav) lines.push(['Tải trang web (HTML)', Math.round(nav.responseEnd), `${Math.round((nav.transferSize || nav.encodedBodySize || 0) / 1024)} KB`],
+        ['Trang sẵn sàng (DOM)', Math.round(nav.domContentLoadedEventEnd), '']);
+    const pl = perfPlotlyInfo();
+    if (pl) lines.push(['Thư viện biểu đồ Plotly', pl.ms, pl.cached ? 'lấy từ bộ nhớ đệm' : `${pl.kb} KB`]);
+    ALC_PERF.steps.forEach(x => lines.push([x.name, x.ms, x.note]));
+    const lastTab = ALC_PERF.tabs[ALC_PERF.tabs.length - 1];
+    if (lastTab) lines.push([`Đổi sang tab "${lastTab.tab}"`, lastTab.ms, `TB ${Math.round(ALC_PERF.tabs.reduce((a, t) => a + t.ms, 0) / ALC_PERF.tabs.length)} ms / ${ALC_PERF.tabs.length} lần`]);
+    return lines;
+}
+function perfText() {
+    return `ALC Fleet Analytics – đo tốc độ (${new Date().toLocaleString('vi-VN')}, ${navigator.userAgent.match(/(Edg|Chrome|Firefox|Safari)\/[\d.]+/)?.[0] || ''})\n`
+        + perfReport().map(([a, b, c]) => `- ${a}: ${formatNum(b)} ms${c ? ' (' + c + ')' : ''}`).join('\n');
+}
+function updatePerfChip() {
+    const el = document.getElementById('perfChip');
+    if (!el) return;
+    const ready = ALC_PERF.steps.find(x => x.name.startsWith('Dùng được'));
+    el.querySelector('b').innerText = ready ? (ready.ms / 1000).toFixed(1).replace('.', ',') + ' s' : '…';
+    const box = document.getElementById('perfPanelBody');
+    if (box) box.innerHTML = perfReport().map(([a, b, c]) => `<tr><td>${escapeHtml(a)}</td><td class="num">${formatNum(b)} ms</td><td class="txt-muted">${escapeHtml(c)}</td></tr>`).join('');
+}
+function showPerfChip(on) {
+    let el = document.getElementById('perfChip');
+    if (!on) { if (el) el.style.display = 'none'; return; }
+    if (!el) {
+        el = document.createElement('div');
+        el.id = 'perfChip'; el.className = 'perf-chip no-print';
+        el.innerHTML = `<button onclick="document.getElementById('perfPanel').classList.toggle('open')" title="Đo thời gian tải trang (chỉ Admin thấy)">⏱ <b>…</b></button>
+            <div class="perf-panel" id="perfPanel"><div class="perf-head">Đo thời gian tải trang <button class="tool-btn" onclick="navigator.clipboard.writeText(perfText()).then(()=>showToast('Đã sao chép – dán vào chat để gửi Claude'))">Sao chép kết quả</button></div>
+            <table><tbody id="perfPanelBody"></tbody></table><div class="perf-note">Tính từ lúc bấm mở trang. Mở lại trang (F5) để đo lại; đổi vài tab để đo tốc độ vẽ.</div></div>`;
+        document.body.appendChild(el);
+    }
+    el.style.display = '';
+    updatePerfChip();
+}
+
 function hydrateDashboardPayload(payload) {
     if (!payload || typeof payload !== "object") return;
     YEAR_DATA = payload.YEAR_DATA || [];
@@ -1631,11 +1689,15 @@ async function applySessionResponse(apiRes) {
     if (apiRes.unchanged) { applyUserPermissions(CURRENT_SESSION_AUTH); return false; }
     let payload = apiRes.payload || {};
     if (apiRes.payload_gz) {
+        const t = perfNow();
         payload = JSON.parse(await gunzipBase64(apiRes.payload_gz));
+        perfStep('Giải nén dữ liệu mới', perfNow() - t);
         if (isKeepSession()) idbSet(PAYLOAD_CACHE_KEY, { version: apiRes.version, gz: apiRes.payload_gz, user: apiRes.user, savedAt: Date.now() });
     }
     CURRENT_PAYLOAD_VERSION = apiRes.version || '';
+    const t2 = perfNow();
     hydrateDashboardPayload(payload);
+    perfStep('Vẽ báo cáo (dữ liệu mới)', perfNow() - t2);
     applyUserPermissions(CURRENT_SESSION_AUTH);
     return true;
 }
@@ -1698,6 +1760,7 @@ function applyUserPermissions(user) {
     const lo = document.getElementById("btnExecLogout");
     if (lo) { lo.innerText = `Đăng xuất (${user.id})`; lo.title = `${user.name || user.id} · bấm để đăng xuất`; }
     const isAdmin = user.role === "Admin";
+    showPerfChip(isAdmin && !EMBED_MODE);
     document.getElementById("nav-admin-item").style.display = "block";
     document.getElementById("nav-admin-label").innerText = isAdmin ? "Quản lý tài khoản" : "Đổi mật khẩu";
     document.getElementById("nav-import-label").style.display = isAdmin && !OFFLINE_INITIAL_PAYLOAD ? "block" : "none";
@@ -1800,7 +1863,13 @@ window.addEventListener("DOMContentLoaded", async () => {
     if (cached && cached.gz) {
         try {
             CURRENT_SESSION_AUTH = cached.user || CURRENT_SESSION_AUTH;
-            hydrateDashboardPayload(JSON.parse(await gunzipBase64(cached.gz)));
+            let t = perfNow();
+            const cp = JSON.parse(await gunzipBase64(cached.gz));
+            perfStep('Giải nén dữ liệu lưu trên máy', perfNow() - t, `${formatNum(Math.round(cached.gz.length * 0.75 / 1024))} KB nén`);
+            t = perfNow();
+            hydrateDashboardPayload(cp);
+            perfStep('Vẽ báo cáo (từ dữ liệu trên máy)', perfNow() - t);
+            perfStep('Dùng được (dữ liệu trên máy)', perfNow());
             CURRENT_PAYLOAD_VERSION = cached.version || '';
             if (CURRENT_SESSION_AUTH) applyUserPermissions(CURRENT_SESSION_AUTH);
             document.getElementById("alc-login-overlay").style.display = "none";
@@ -1808,9 +1877,13 @@ window.addEventListener("DOMContentLoaded", async () => {
     }
     // 2) Hỏi máy chủ: phiên còn hạn không, có dữ liệu mới không (chỉ tải khi khác phiên bản)
     try {
+        const tApi = perfNow();
         const apiRes = await callApi("fetch_payload", { have: cached ? cached.version : '' });
         if (apiRes?.ok) {
+            perfStep(apiRes.unchanged ? 'Hỏi máy chủ: có dữ liệu mới không' : 'Tải dữ liệu từ máy chủ', perfNow() - tApi,
+                (apiRes.serverMs != null ? `Apps Script xử lý ${formatNum(apiRes.serverMs)} ms` : '') + (apiRes.payload_gz ? ` · ${formatNum(Math.round(apiRes.payload_gz.length * 0.75 / 1024))} KB nén` : (apiRes.unchanged ? ' · không đổi' : '')));
             const changed = await applySessionResponse(apiRes);
+            if (!cached) perfStep('Dùng được (tải từ máy chủ)', perfNow());
             document.getElementById("alc-login-overlay").style.display = "none";
             if (cached && changed) showToast('Đã cập nhật dữ liệu mới nhất.');
         } else if (!apiRes?.expired) {
@@ -2015,7 +2088,8 @@ function renderImportFiles() {
                       + (r.replace ? ` · khoảng ${escapeHtml(r.replaceFrom)} → ${escapeHtml(r.replaceTo)}: sheet đang có <b>${formatNum(r.inRangeBefore)}</b> lệnh${r.removed ? `, sẽ gỡ <b class="txt-bad">${formatNum(r.removed)}</b> dòng: <b class="txt-bad">${formatNum(r.removedDeleted ?? r.removed)}</b> lệnh đã xoá trên Leader${r.removedChanged ? ` · <b>${formatNum(r.removedChanged)}</b> dòng đổi thông tin (cont, xe, mooc, ngày HT, tuyến… – ghi lại bằng dòng mới)` : ''}` : ', không có lệnh nào phải gỡ'}` : '')
                     : `<b>${formatNum(r.added)}</b> dòng mới sẽ được ghi vào '${IMPORT_KINDS[p.kind].sheet}' (từ dòng ${formatNum(r.startRow)})${r.duplicates ? ` · <b>${formatNum(r.duplicates)}</b> dòng đã có, sẽ bỏ qua` : ''}`;
                 const rmList = (r.removedList || []).length ? `<details class="imp-removed" ${r.removedDeleted ? 'open' : ''}><summary>Xem ${formatNum(r.removed)} dòng sẽ bị gỡ</summary><table><thead><tr><th>Nhóm</th><th>Số lệnh</th><th>Ngày HT</th><th>Loại lệnh</th><th>R/H</th><th>Khách hàng</th><th>Xe</th><th>Cont 1</th></tr></thead><tbody>${r.removedList.map(x => `<tr><td class="${x.still ? 'txt-muted' : 'txt-bad'}">${x.still === undefined ? '' : (x.still ? 'Đổi thông tin' : 'Đã xoá trên Leader')}</td><td>${escapeHtml(String(x.sl))}</td><td>${escapeHtml(x.ht)}</td><td>${escapeHtml(String(x.ll))}</td><td>${escapeHtml(String(x.rh))}</td><td>${escapeHtml(String(x.kh))}</td><td>${escapeHtml(String(x.bs))}</td><td>${escapeHtml(String(x.c1 || ''))}</td></tr>`).join('')}</tbody></table>${r.removed > r.removedList.length ? `<div class="txt-muted">… và ${formatNum(r.removed - r.removedList.length)} lệnh khác</div>` : ''}</details>` : '';
-                status = `<div class="imp-status ${unk || r.removed ? 'warn' : 'info'}">${what}.${unk}</div>${rmList}`;
+                const tm = r.timing ? `<div class="txt-muted" style="font-size:11.5px;margin-top:4px;">⏱ Máy chủ đối chiếu trong ${formatNum(r.seconds)} giây · đọc ${formatNum(r.timing.rowsRead)} dòng ${r.timing.mode === 'range' ? `trong khoảng (${r.timing.blocks} đoạn)` : 'của cả sheet'} · đọc cột ngày ${formatNum(r.timing.readDates)} ms · đọc dòng ${formatNum(r.timing.readRows)} ms</div>` : '';
+                status = `<div class="imp-status ${unk || r.removed ? 'warn' : 'info'}">${what}.${unk}${tm}</div>${rmList}`;
                 const btnText = `Ghi vào Google Sheet (${formatNum(r.added)} mới${r.updated ? ', ' + formatNum(r.updated) + ' cập nhật' : ''}${r.removed ? ', gỡ ' + formatNum(r.removed) : ''})`;
                 actions = `<div class="imp-actions"><button class="alc-btn-primary" onclick="commitImport(${idx})">${btnText}</button><button class="tool-btn" onclick="removeImportFile(${idx})">Bỏ file này</button></div>`;
             } else if (it.state === 'nothing') status = `<div class="imp-status ok">${isUpsert ? `Không có lệnh mới hay thay đổi (${formatNum(r.duplicates)} dòng đã có, giống hệt).` : `Tất cả ${formatNum(r.duplicates)} dòng đã có trong sheet, không cần ghi thêm.`}</div>`;
@@ -2143,6 +2217,14 @@ function renderDataChecks() {
 }
 
 function switchTab(tabName, el) {
+    const t = perfNow();
+    switchTabImpl(tabName, el);
+    const label = (el && el.innerText) || tabName;
+    ALC_PERF.tabs.push({ tab: label.trim().slice(0, 40), ms: Math.round(perfNow() - t) });
+    updatePerfChip();
+}
+
+function switchTabImpl(tabName, el) {
     CURRENT_TAB = tabName;
     document.querySelectorAll('.sub-nav-item, .single-nav-header').forEach(item => item.classList.remove('active'));
     if (el) el.classList.add('active');

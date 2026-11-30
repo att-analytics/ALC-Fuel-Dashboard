@@ -3783,6 +3783,7 @@ function setExecMode(m) {
     document.querySelectorAll('#execModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
     document.getElementById('selExecPeriod').innerHTML = '';
     renderExecReport();
+    setTimeout(resizeExecCharts, 60);   // khung biểu đồ đổi kích thước khi đổi Tuần / Tháng
 }
 
 function isoWeekOf(d) {
@@ -3847,6 +3848,8 @@ function renderExecReport() {
     }
     const key = sel.value;
     const team = document.getElementById('selExecTeam').value;
+    // Đặt bố cục mục 3 (Tuần / Tháng) TRƯỚC khi vẽ biểu đồ, để biểu đồ lấy đúng chiều cao khung
+    document.getElementById('execSec3').classList.toggle('month-mode', mode === 'ky');
     const teamName = teamLabel(team);
     const fleetOf = t => t === 'Khác' ? 0 : Object.values(VEH_TEAM_MAP).filter(x => t === 'ALL' ? TEAM_LIST.includes(x) : x === t).length;
 
@@ -3978,8 +3981,6 @@ function renderExecReport() {
     document.getElementById('execDailyTitle').innerText = `Cont từng ngày · ${execShort(mode, key)} so với ${execShort(mode, prevK)}`;
 
     // So sánh theo tháng: kỳ lương đang chọn (chế độ Tháng) hoặc kỳ chứa ngày cuối của tuần (chế độ Tuần)
-    const sec3 = document.getElementById('execSec3');
-    sec3.classList.toggle('month-mode', mode === 'ky');
     const cutDate = open ? latest : endDate;
     const curKy = mode === 'ky' ? key : kyOfDate(cutDate);
     renderExecMonthCompare(RC, curKy, cutDate);

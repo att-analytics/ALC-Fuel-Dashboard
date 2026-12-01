@@ -4297,8 +4297,8 @@ function renderExecMaint(ctx) {
     const kpis = [
         kpi('Sửa chữa xe đầu kéo', luot != null ? formatNum(luot) : formatNum(M.xeRepairDays), luot != null ? `lượt · ${formatNum(luotXe)} xe` : 'xe-ngày', `${formatNum(M.xeRepairDays)} xe-ngày nằm sửa (BQ ${f1(M.xeRepairAvg)} xe/ngày)`,
             P.days.length ? execDelta(M.xeRepairDays, P.xeRepairDays, prevLbl, true) : ''),
-        kpi('Bảo dưỡng · kiểm định', `${formatNum(M.xeMaint)} · ${formatNum(M.xeInspect)}`, 'xe', `đại tu / garage: ${formatNum(M.xeGarage)}`, ''),
-        kpi('Xe dừng, chờ tài xế', f1(M.xeStop), 'xe', 'bình quân mỗi ngày', P.days.length ? execDelta(M.xeStop || 0, P.xeStop || 0, prevLbl, true) : '')
+        kpi('Bảo dưỡng xe đầu kéo', formatNum(M.xeMaint), 'xe', `đại tu / garage: ${formatNum(M.xeGarage)}`, P.days.length ? execDelta(M.xeMaint || 0, P.xeMaint || 0, prevLbl) : ''),
+        kpi('Kiểm định xe đầu kéo', formatNum(M.xeInspect), 'xe', 'xe đi kiểm định trong kỳ', P.days.length ? execDelta(M.xeInspect || 0, P.xeInspect || 0, prevLbl) : '')
     ].join('');
     // Rơ mooc (mục II báo cáo TLG)
     const kpisMooc = [
@@ -4343,7 +4343,7 @@ function renderExecMaint(ctx) {
 
     return `Phương tiện: `
         + (luot != null ? `<b>${formatNum(luot)} lượt sửa chữa</b> trên ${formatNum(luotXe)} xe đầu kéo` : `<b>${formatNum(M.xeRepairDays)} xe-ngày</b> nằm sửa`)
-        + (M.xeStop ? `; bình quân ${f1(M.xeStop)} xe dừng chờ tài xế` : '')
+        + `; bảo dưỡng ${formatNum(M.xeMaint)} xe, kiểm định ${formatNum(M.xeInspect)} xe`
         + (M.moocReady != null ? `; rơ mooc sẵn sàng ${f1(M.moocReady)}/${f1(M.moocTotal)}${rMo != null ? ` (${fmt1(rMo)}%)` : ''}${M.moocExpired ? `, ${f1(M.moocExpired)} mooc hết hạn lưu hành` : ''}` : '') + '.';
 }
 

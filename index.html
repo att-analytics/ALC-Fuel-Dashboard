@@ -396,6 +396,7 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
 /* Mục 6: khối Xe đầu kéo / Rơ mooc */
 .exec-subh { font-size: 12px; font-weight: 700; color: #334155; margin: 2px 0 6px; padding-left: 8px; border-left: 3px solid #0B6FA4; }
 .exec-kpis-4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.exec-kpis-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .exec-mooc-table th:first-child, .exec-mooc-table td:first-child { white-space: nowrap; }
 .exec-plan { font-size: 11.5px; line-height: 1.55; }
 
@@ -477,7 +478,7 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
             </div>
             <div class="acc-group open" id="acc-fuel">
                 <div class="acc-header" onclick="document.getElementById('acc-fuel').classList.toggle('open')">
-                    <span>Nhiên liệu · Đội 1</span><span class="acc-chevron">▾</span>
+                    <span>Nhiên liệu · Xe lương chuyến</span><span class="acc-chevron">▾</span>
                 </div>
                 <div class="acc-body">
                     <div class="sub-nav-item active" onclick="switchTab('year_overview', this)">Tổng quan theo tháng</div>
@@ -516,7 +517,7 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
     <div class="main page-animate" id="main-container">
         <div class="top-header">
             <div>
-                <div class="sub-cat" id="pageGroup">Nhiên liệu · Đội 1</div>
+                <div class="sub-cat" id="pageGroup">Nhiên liệu · Xe lương chuyến</div>
                 <div class="main-title" id="pageTitle">Tổng quan theo tháng</div>
                 <div class="sub-desc" id="pageDesc">Quãng đường, tiêu thụ và suất tiêu hao nhiên liệu theo kỳ lương.</div>
             </div>
@@ -1301,13 +1302,13 @@ const TAB_META = {
     leader_year: ["Điều vận", "Báo cáo theo tháng", "Sản lượng lệnh theo loại lệnh, khách hàng và đầu xe theo kỳ lương."],
     exec_report: ["Điều vận", "Báo cáo tổng quan", "Tóm tắt sản lượng vận tải theo tuần hoặc tháng để trình bày với cấp trên; in được 1 trang A4 hoặc trình chiếu."],
     leader_week: ["Điều vận", "Báo cáo theo tuần", "Sản lượng lệnh theo ngày, khách hàng và đầu xe trong các tuần gần nhất."],
-    year_overview: ["Nhiên liệu · Đội 1", "Tổng quan theo tháng", "Quãng đường, tiêu thụ và suất tiêu hao nhiên liệu theo kỳ lương."],
-    week_overview: ["Nhiên liệu · Đội 1", "Tổng quan theo tuần", "Quãng đường, tiêu thụ và suất tiêu hao nhiên liệu theo tuần."],
-    reconcile: ["Nhiên liệu · Đội 1", "Đối soát đổ dầu", "Đối chiếu từng lần đổ dầu thanh toán qua Dibee với lượng dầu cảm biến GPS ghi nhận vào bình, theo từng xe từng ngày."],
+    year_overview: ["Nhiên liệu · Xe lương chuyến", "Tổng quan theo tháng", "Quãng đường, tiêu thụ và suất tiêu hao nhiên liệu theo kỳ lương."],
+    week_overview: ["Nhiên liệu · Xe lương chuyến", "Tổng quan theo tuần", "Quãng đường, tiêu thụ và suất tiêu hao nhiên liệu theo tuần."],
+    reconcile: ["Nhiên liệu · Xe lương chuyến", "Đối soát đổ dầu", "Đối chiếu từng lần đổ dầu thanh toán qua Dibee với lượng dầu cảm biến GPS ghi nhận vào bình, theo từng xe từng ngày."],
     cost_salary: ["Chi phí vận hành", "Lương tài xế", "Tạm tính thu nhập tài xế theo chính sách lương và dữ liệu lệnh Leader (đang chuẩn bị)."],
     fuel_price: ["Chi phí vận hành", "Giá dầu thị trường", "Giá DO 0,05S theo giá chuẩn Petrolimex vùng 1, đối chiếu giá trần Bộ Công Thương, các nhà bán lẻ và giá ALC thực trả tại trạm (Dibee)."],
     cost_calc: ["Chi phí vận hành", "Tính cost vận chuyển", "Ước tính chi phí một chuyến: dầu, lương, BOT, hao mòn và chi phí khác (đang chuẩn bị)."],
-    norm: ["Nhiên liệu · Đội 1", "Định mức & hao phí", "Lượng dầu tiêu thụ vượt định mức (phần trên ĐM + 2 L/100km, tính theo ngày, đã bù kẹt xe) và chi phí quy đổi theo giá dầu bình quân của kỳ."],
+    norm: ["Nhiên liệu · Xe lương chuyến", "Định mức & hao phí", "Lượng dầu tiêu thụ vượt định mức (phần trên ĐM + 2 L/100km, tính theo ngày, đã bù kẹt xe) và chi phí quy đổi theo giá dầu bình quân của kỳ."],
     data_import: ["Hệ thống", "Cập nhật dữ liệu", "Tải file xuất từ hệ thống GPS / Dibee / Leader; trang tự chuẩn hoá định dạng, ghi vào Google Sheet và cập nhật dashboard."],
     data_check: ["Hệ thống", "Kiểm tra dữ liệu", "Các vấn đề phát hiện khi đọc Google Sheet ở lần cập nhật gần nhất: dữ liệu thiếu, biển số lạ, số liệu bất thường, nguồn chậm cập nhật."],
     user_admin: ["Hệ thống", "Quản lý tài khoản", "Tạo, xoá, đổi mật khẩu và phân quyền tài khoản. Mọi thao tác được kiểm tra quyền trên máy chủ."]
@@ -1351,8 +1352,10 @@ function teamLabel(t) {
     if (t === 'Khác') return 'Khác (ngoài danh mục)';
     return String(t).toLowerCase().replace(/(^|\s)(\S)/, (m, a, b) => a + b.toUpperCase()).replace(/\bnm\b/, 'NM').replace(/\b(\d+)\b/, '$1');
 }
-// Đội không cần đảm bảo sản lượng khai thác (Hỗ trợ, Trực nhà máy): không đưa vào cảnh báo xe ít lệnh / ít cont / nghỉ chạy
-const NON_PROD_TEAM = t => /HỖ TRỢ|HO TRO|TRỰC|TRUC/.test(String(t || '').toUpperCase());
+// Nhóm xe không khai thác (chưa có tài xế, chờ thanh lý, xe tải nhỏ): không tính vào "đội xe hoạt động"
+const INACTIVE_TEAM = t => /CHƯA CÓ TÀI XẾ|CHUA CO TAI XE|CHỜ THANH LÝ|CHO THANH LY|THANH LÝ|XE TẢI|XE TAI/.test(String(t || '').toUpperCase());
+// Đội không cần đảm bảo sản lượng khai thác (Hỗ trợ, Trực nhà máy + các nhóm không khai thác): không đưa vào cảnh báo xe ít lệnh / ít cont / nghỉ chạy
+const NON_PROD_TEAM = t => /HỖ TRỢ|HO TRO|TRỰC|TRUC/.test(String(t || '').toUpperCase()) || INACTIVE_TEAM(t);
 // Xe cần theo dõi sản lượng: có trong Data box và không thuộc đội Hỗ trợ / Trực NM
 const isProdVehicle = bs => !!VEH_TEAM_MAP[bs] && !NON_PROD_TEAM(VEH_TEAM_MAP[bs]);
 function teamOptionsHtml(allText) {
@@ -3991,7 +3994,10 @@ function renderExecReport() {
     // Đặt bố cục mục 3 (Tuần / Tháng) TRƯỚC khi vẽ biểu đồ, để biểu đồ lấy đúng chiều cao khung
     document.getElementById('execSec3').classList.toggle('month-mode', mode === 'ky');
     const teamName = teamLabel(team);
-    const fleetOf = t => t === 'Khác' ? 0 : Object.values(VEH_TEAM_MAP).filter(x => t === 'ALL' ? TEAM_LIST.includes(x) : x === t).length;
+    // Đội xe hoạt động = TT, CM, TNM, CT, HT (bỏ nhóm chưa có tài xế / chờ thanh lý / xe tải)
+    const ACTIVE_TEAMS = TEAM_LIST.filter(t => !INACTIVE_TEAM(t));
+    const fleetOf = t => t === 'Khác' ? 0 : Object.values(VEH_TEAM_MAP).filter(x => t === 'ALL' ? ACTIVE_TEAMS.includes(x) : x === t).length;
+    const activeVeh = list => new Set(list.filter(r => r.bs && (team === 'ALL' ? ACTIVE_TEAMS.includes(r.doi) : true)).map(r => r.bs)).size;
 
     // Dữ liệu theo đội + ngày
     let latest = null;
@@ -4025,14 +4031,15 @@ function renderExecReport() {
         + (open ? ` · <b>${unitP === 'tuần' ? 'Tuần' : 'Kỳ'} đang chạy: ${cutoff + 1}/${len} ngày</b>, các số so sánh lấy cùng mốc ngày thứ ${cutoff + 1}` : '');
 
     // KPI
+    const actN = activeVeh(cur), actP = activeVeh(prev), actY = activeVeh(ly), fleetN = fleetOf(team);
     const kpi = (label, val, unit, sub, d1, d2) => `<div class="exec-kpi"><div class="k-l">${label}</div><div class="k-v">${val}<small>${unit}</small></div>${sub ? `<div class="k-s">${sub}</div>` : ''}${d1}${d2}</div>`;
     document.getElementById('execKpis').innerHTML = [
         kpi('Sản lượng cont', formatNum(contShown), 'cont', `${formatNum(Math.round(S.contPerDay))} cont/ngày`,
             P ? execDelta(S.cont, P.cont, prevLbl) : execDelta(0, 0, execShort(mode, prevK)), Y ? execDelta(S.cont, Y.cont, lyLbl) : ''),
         kpi('Lệnh hoàn thành', formatNum(S.total), 'lệnh', `${formatNum(S.h)} có hàng · ${formatNum(S.r)} rỗng`,
             P ? execDelta(S.total, P.total, prevLbl) : '', Y ? execDelta(S.total, Y.total, lyLbl) : ''),
-        kpi('Xe hoạt động / ngày', fmtXe(S.vehPerDay), 'xe', `${formatNum(S.uniqVeh)} đầu xe có chạy${fleetOf(team) ? ` / ${formatNum(fleetOf(team))} xe danh mục` : ''}`,
-            P ? execDelta(S.vehPerDay, P.vehPerDay, prevLbl) : '', Y ? execDelta(S.vehPerDay, Y.vehPerDay, lyLbl) : ''),
+        kpi(`Xe có hoạt động trong ${unitP}`, formatNum(actN), fleetN ? `/ ${formatNum(fleetN)} xe` : 'xe', fleetN ? `${fmt1(actN / fleetN * 100)}% đội xe hoạt động có lệnh` : 'số đầu xe có lệnh',
+            P ? execDelta(actN, actP, prevLbl) : '', Y ? execDelta(actN, actY, lyLbl) : ''),
         kpi('Năng suất', fmt2(S.contPerVehDay), 'cont/xe/ngày', `trên ${formatNum(S.vehDays)} ngày-xe`,
             P ? execDelta(S.contPerVehDay, P.contPerVehDay, prevLbl) : '', Y ? execDelta(S.contPerVehDay, Y.contPerVehDay, lyLbl) : ''),
         kpi('Tỷ lệ lệnh rỗng', fmt1(S.emptyPct), '%', 'lệnh rỗng / tổng lệnh',
@@ -4068,10 +4075,10 @@ function renderExecReport() {
     const inTeam = (t, r) => t === 'Khác' ? !TEAM_LIST.includes(r.doi) : r.doi === t;
     const teamData = teams.map(t => { const l = cur.filter(r => inTeam(t, r)); return l.length ? { t, l, st: leaderStats(l), pl: prev.filter(r => inTeam(t, r)) } : null; }).filter(Boolean);
     const teamCont = apportion(teamData.map(x => x.st.cont), contShown);       // các đội cộng lại = tổng
-    const teamRow = (x, i) => { const t = x.st, p = x.pl.length ? leaderStats(x.pl) : null, nF = fleetOf(x.t); return `<tr><td>${escapeHtml(x.t === 'Khác' ? 'Khác (ngoài DM)' : teamLabel(x.t))}</td><td class="num">${formatNum(t.uniqVeh)}${nF ? `<span class="muted">/${nF}</span>` : ''}</td><td class="num">${fmtXe(t.vehPerDay)}</td><td class="num">${formatNum(teamCont[i])}</td><td class="num">${fmt2(t.contPerVehDay)}</td><td class="num">${p ? chg(t.contPerVehDay, p.contPerVehDay) : '–'}</td></tr>`; };
-    document.getElementById('execTeamTable').innerHTML = `<thead><tr><th>Đội</th><th class="num" title="Số xe có lệnh / số xe trong danh mục Data box">Xe chạy/DM</th><th class="num">Xe/ngày</th><th class="num">Cont</th><th class="num">Cont/xe/ngày</th><th class="num" title="Năng suất so với ${escapeHtml(execShort(mode, prevK))}">± ${escapeHtml(execShort(mode, prevK))}</th></tr></thead><tbody>`
+    const teamRow = (x, i) => { const t = x.st, p = x.pl.length ? leaderStats(x.pl) : null, nF = fleetOf(x.t); return `<tr><td>${escapeHtml(x.t === 'Khác' ? 'Khác (ngoài DM)' : teamLabel(x.t))}</td><td class="num">${formatNum(t.uniqVeh)}${nF ? `<span class="muted">/${nF}</span>` : ''}</td><td class="num">${formatNum(teamCont[i])}</td><td class="num">${fmt2(t.contPerVehDay)}</td><td class="num">${p ? chg(t.contPerVehDay, p.contPerVehDay) : '–'}</td></tr>`; };
+    document.getElementById('execTeamTable').innerHTML = `<thead><tr><th>Đội</th><th class="num" title="Số xe có lệnh / số xe trong danh mục Data box">Xe chạy/DM</th><th class="num">Cont</th><th class="num">Cont/xe/ngày</th><th class="num" title="Năng suất so với ${escapeHtml(execShort(mode, prevK))}">± ${escapeHtml(execShort(mode, prevK))}</th></tr></thead><tbody>`
         + teamData.map(teamRow).join('')
-        + (teams.length > 1 ? `<tr class="tot"><td>Tổng</td><td class="num">${formatNum(S.uniqVeh)}<span class="muted">/${fleetOf('ALL')}</span></td><td class="num">${fmtXe(S.vehPerDay)}</td><td class="num">${formatNum(contShown)}</td><td class="num">${fmt2(S.contPerVehDay)}</td><td class="num">${P ? chg(S.contPerVehDay, P.contPerVehDay) : '–'}</td></tr>` : '') + '</tbody>';
+        + (teams.length > 1 ? `<tr class="tot"><td>Tổng</td><td class="num" title="Xe thuộc đội xe hoạt động có lệnh / tổng đội xe hoạt động">${formatNum(actN)}<span class="muted">/${fleetN}</span></td><td class="num">${formatNum(contShown)}</td><td class="num">${fmt2(S.contPerVehDay)}</td><td class="num">${P ? chg(S.contPerVehDay, P.contPerVehDay) : '–'}</td></tr>` : '') + '</tbody>';
 
     // Cần chú ý: xe nghỉ ≥ 3 ngày (tính tới ngày cuối của kỳ đã có dữ liệu) và xe năng suất thấp
     const refDate = open ? latest : endDate;
@@ -4087,7 +4094,7 @@ function renderExecReport() {
         `<div class="exec-watch-h">${idle.length ? `<b>${idle.length} xe</b> không có lệnh từ 3 ngày trở lên (tính đến ${dShort(refDate)})` : `Không có xe nào nghỉ từ 3 ngày trở lên (tính đến ${dShort(refDate)})`}</div>`
         + (idle.length ? `<div class="exec-chips">${idle.slice(0, 10).map(([bs, n]) => `<span>${escapeHtml(bs)} · ${n} ngày</span>`).join('')}${idle.length > 10 ? `<span>+${idle.length - 10} xe</span>` : ''}</div>` : '')
         + (low.length ? `<div class="exec-watch-h" style="margin-top:8px;">5 xe năng suất thấp nhất ${unitP} này (cont/ngày chạy)</div><div class="exec-chips">${low.map(v => `<span>${escapeHtml(v.bs)} · ${fmt1(v.perDay)} (${v.days} ngày)</span>`).join('')}</div>` : '')
-        + `<div class="exec-foot-note">Không tính xe đội Hỗ trợ, Trực NM và xe ngoài danh mục Data box.</div>`;
+        + `<div class="exec-foot-note">Không tính xe Hỗ trợ, Trực NM, xe chưa có tài xế, chờ thanh lý, xe tải và xe ngoài danh mục Data box.</div>`;
 
     // Biểu đồ xu hướng: 8 tuần / 6 kỳ gần nhất tới kỳ đang chọn
     const idx = keys.indexOf(key), nT = mode === 'week' ? 8 : 6;
@@ -4133,8 +4140,8 @@ function renderExecReport() {
     sum.push(`${open ? `Tính đến ${dShort(latest)}` : `Cả ${unitP}`}, đội xe đạt <b>${formatNum(contShown)} cont</b> với <b>${formatNum(S.total)} lệnh</b>`
         + (pc != null ? `, ${pc >= 0 ? 'tăng' : 'giảm'} <b>${fmt1(Math.abs(pc))}%</b> so với ${escapeHtml(prevLbl)}` : '')
         + (yc != null ? ` và ${yc >= 0 ? 'tăng' : 'giảm'} ${fmt1(Math.abs(yc))}% so với ${escapeHtml(lyLbl)}` : '') + '.');
-    sum.push(`Bình quân <b>${fmtXe(S.vehPerDay)} xe chạy mỗi ngày</b>, năng suất <b>${fmt2(S.contPerVehDay)} cont/xe/ngày</b>`
-        + (P ? ` (${execShort(mode, prevK)}: ${fmtXe(P.vehPerDay)} xe, ${fmt2(P.contPerVehDay)} cont/xe/ngày)` : '') + `; lệnh rỗng chiếm ${fmt1(S.emptyPct)}%.`);
+    sum.push(`<b>${formatNum(actN)}${fleetN ? `/${formatNum(fleetN)}` : ''} xe có hoạt động trong ${unitP}</b>, năng suất <b>${fmt2(S.contPerVehDay)} cont/xe/ngày</b>`
+        + (P ? ` (${execShort(mode, prevK)}: ${formatNum(actP)} xe, ${fmt2(P.contPerVehDay)} cont/xe/ngày)` : '') + `; lệnh rỗng chiếm ${fmt1(S.emptyPct)}%.`);
     if (P) {
         const diffs = Object.keys({ ...cc, ...cp }).map(k => [k, (cc[k] || 0) - (cp[k] || 0)]).filter(x => Math.abs(x[1]) >= 1).sort((a, b) => b[1] - a[1]);
         const up = diffs[0] && diffs[0][1] > 0 ? diffs[0] : null, dn = diffs.length && diffs[diffs.length - 1][1] < 0 ? diffs[diffs.length - 1] : null;
@@ -4270,7 +4277,6 @@ function renderExecMaint(ctx) {
     const kpi = (label, val, unit, sub, d) => `<div class="exec-kpi"><div class="k-l">${label}</div><div class="k-v">${val}<small>${unit}</small></div>${sub ? `<div class="k-s">${sub}</div>` : ''}${d || ''}</div>`;
     const f1 = fmtXe;   // số xe / mooc: làm tròn xuống
     const kpis = [
-        kpi('Xe đầu kéo sẵn sàng', f1(M.xeReady), `/ ${f1(M.xeTotal)} xe`, `${rXe == null ? '' : fmt1(rXe) + '% đội xe · '}bình quân mỗi ngày`, ptDelta(rXe, rXeP)),
         kpi('Sửa chữa xe đầu kéo', luot != null ? formatNum(luot) : formatNum(M.xeRepairDays), luot != null ? `lượt · ${formatNum(luotXe)} xe` : 'xe-ngày', `${formatNum(M.xeRepairDays)} xe-ngày nằm sửa (BQ ${f1(M.xeRepairAvg)} xe/ngày)`,
             P.days.length ? execDelta(M.xeRepairDays, P.xeRepairDays, prevLbl, true) : ''),
         kpi('Bảo dưỡng · kiểm định', `${formatNum(M.xeMaint)} · ${formatNum(M.xeInspect)}`, 'xe', `đại tu / garage: ${formatNum(M.xeGarage)}`, ''),
@@ -4303,7 +4309,7 @@ function renderExecMaint(ctx) {
     const otherNotes = M.notes.map(n => n.replace(/^(Đầu kéo|Mooc):\s*/, '')).filter(n => !/lượt sửa chữa/i.test(n) && !/^\d+\s*lượt\s*=/i.test(n));
 
     box.innerHTML = `<div class="exec-subh">Xe đầu kéo</div>
-        <div class="exec-kpis exec-kpis-4">${kpis}</div>
+        <div class="exec-kpis exec-kpis-3">${kpis}</div>
         <div class="exec-grid2 exec-maint-row" style="margin-top:8px;">
             <div class="exec-maint-chartbox"><div class="exec-watch-h">Số xe có lệnh mỗi ngày (Leader)</div><div id="chartExecMaint" class="exec-chart exec-chart-sm"></div></div>
             <div>${luotDetail ? `<div class="exec-watch-h">Chi tiết sửa chữa: ${escapeHtml(luotDetail)}</div>` : ''}${otherNotes.length ? `<div class="exec-foot-note">${otherNotes.map(escapeHtml).join('<br>')}</div>` : ''}${planHtml('KH Đầu kéo')}</div>
@@ -4317,9 +4323,9 @@ function renderExecMaint(ctx) {
         { x: xl, y: runs, type: 'bar', name: 'Xe có lệnh', marker: { color: C.s1 }, text: runs.map(v => v ?? ''), textposition: 'outside', textfont: { size: 11, color: C.ink }, cliponaxis: false, hovertemplate: '%{x}: <b>%{y}</b> xe có lệnh<extra></extra>' }
     ], baseLayout({ margin: { t: 18, l: 34, r: 8, b: 28 }, showlegend: false, yaxis: { range: [0, Math.max(...runs.map(v => v || 0), 1) * 1.2] }, xaxis: { nticks: 8 } }), PLOTLY_CFG);
 
-    return `Phương tiện: bình quân <b>${f1(M.xeReady)}/${f1(M.xeTotal)} xe đầu kéo sẵn sàng</b>${rXe != null ? ` (${fmt1(rXe)}%)` : ''}`
-        + (luot != null ? `, ${formatNum(luot)} lượt sửa chữa trên ${formatNum(luotXe)} xe` : `, ${formatNum(M.xeRepairDays)} xe-ngày nằm sửa`)
-        + (useRate != null ? `; đội xe khai thác ${fmt1(useRate)}% số xe sẵn sàng` : '')
+    return `Phương tiện: `
+        + (luot != null ? `<b>${formatNum(luot)} lượt sửa chữa</b> trên ${formatNum(luotXe)} xe đầu kéo` : `<b>${formatNum(M.xeRepairDays)} xe-ngày</b> nằm sửa`)
+        + (M.xeStop ? `; bình quân ${f1(M.xeStop)} xe dừng chờ tài xế` : '')
         + (M.moocReady != null ? `; rơ mooc sẵn sàng ${f1(M.moocReady)}/${f1(M.moocTotal)}${rMo != null ? ` (${fmt1(rMo)}%)` : ''}${M.moocExpired ? `, ${f1(M.moocExpired)} mooc hết hạn lưu hành` : ''}` : '') + '.';
 }
 

@@ -325,6 +325,7 @@ tr.total-row td { background: #F1F5F9; font-weight: 700; color: var(--ink); bord
 .exec-table .num { text-align: right; white-space: nowrap; }
 .exec-table tr.sub td { color: var(--muted); }
 .exec-table tr.tot td { font-weight: 700; border-top: 1px solid var(--line); border-bottom: none; }
+.exec-table tr.sub-tot td { font-weight: 600; background: #F8FAFC; border-bottom: 1px solid var(--line); }
 .exec-bar { display: block; height: 8px; background: #EEF2F6; border-radius: 4px; overflow: hidden; }
 .exec-bar i { display: block; height: 100%; background: #0B6FA4; border-radius: 4px; }
 .exec-watch-h { font-size: 12px; margin-bottom: 5px; }
@@ -4070,15 +4071,36 @@ function renderExecReport() {
         + cmdTop.map(([k, v]) => `<tr><td>${escapeHtml(EXEC_CMD_NAMES[k] || k)}</td><td class="num">${formatNum(v)}</td><td class="num">${S.total ? Math.round(v / S.total * 100) : 0}%</td><td style="width:34%">${bar(v)}</td></tr>`).join('')
         + (cmdRest ? `<tr class="sub"><td>Loại khác</td><td class="num">${formatNum(cmdRest)}</td><td class="num">${Math.round(cmdRest / S.total * 100)}%</td><td></td></tr>` : '') + '</tbody>';
 
-    // Đội xe
-    const teams = team === 'ALL' ? [...TEAM_LIST, 'Khác'] : [team];
+    // Đội xe: hiện đủ mọi nhóm trong Data box (xe tải chỉ hiện khi có lệnh); nhóm không có lệnh để "–"
+    const isTruck = t => /XE TẢI|XE TAI/.test(String(t || '').toUpperCase());
     const inTeam = (t, r) => t === 'Khác' ? !TEAM_LIST.includes(r.doi) : r.doi === t;
-    const teamData = teams.map(t => { const l = cur.filter(r => inTeam(t, r)); return l.length ? { t, l, st: leaderStats(l), pl: prev.filter(r => inTeam(t, r)) } : null; }).filter(Boolean);
-    const teamCont = apportion(teamData.map(x => x.st.cont), contShown);       // các đội cộng lại = tổng
-    const teamRow = (x, i) => { const t = x.st, p = x.pl.length ? leaderStats(x.pl) : null, nF = fleetOf(x.t); return `<tr><td>${escapeHtml(x.t === 'Khác' ? 'Khác (ngoài DM)' : teamLabel(x.t))}</td><td class="num">${formatNum(t.uniqVeh)}${nF ? `<span class="muted">/${nF}</span>` : ''}</td><td class="num">${formatNum(teamCont[i])}</td><td class="num">${fmt2(t.contPerVehDay)}</td><td class="num">${p ? chg(t.contPerVehDay, p.contPerVehDay) : '–'}</td></tr>`; };
+    const mk = t => { const l = cur.filter(r => inTeam(t, r)); return { t, l, st: l.length ? leaderStats(l) : null, pl: prev.filter(r => inTeam(t, r)) }; };
+    const actRows = (team === 'ALL' ? ACTIVE_TEAMS : (INACTIVE_TEAM(team) ? [] : [team])).map(mk);
+    const othRows = (team === 'ALL' ? [...TEAM_LIST.filter(t => INACTIVE_TEAM(t)), 'Khác'] : (INACTIVE_TEAM(team) ? [team] : [])).map(mk)
+        .filter(x => x.st || (x.t !== 'Khác' && !isTruck(x.t)));
+    const dataRows = [...actRows, ...othRows].filter(x => x.st);
+    const contArr = apportion(dataRows.map(x => x.st.cont), contShown);         // các đội cộng lại = tổng
+    dataRows.forEach((x, i) => { x.c = contArr[i]; });
+    const dash = '<span class="muted">–</span>';
+    const vehCell = (n, nF, title) => `<td class="num"${title ? ` title="${title}"` : ''}>${n ? formatNum(n) : dash}${nF ? `<span class="muted">/${formatNum(nF)}</span>` : ''}</td>`;
+    const statCells = (c, st, pst) => st ? `<td class="num">${formatNum(c)}</td><td class="num">${fmt2(st.contPerVehDay)}</td><td class="num">${pst ? chg(st.contPerVehDay, pst.contPerVehDay) : '–'}</td>` : `<td class="num">${dash}</td><td class="num">${dash}</td><td class="num">${dash}</td>`;
+    const teamRow = x => `<tr><td>${escapeHtml(x.t === 'Khác' ? 'Khác (ngoài DM)' : teamLabel(x.t))}</td>${vehCell(x.st ? x.st.uniqVeh : 0, fleetOf(x.t))}${statCells(x.c, x.st, x.pl.length ? leaderStats(x.pl) : null)}</tr>`;
+    const sumRow = (label, rowsX, nVeh, nFleet, title, cls) => {
+        const l = rowsX.flatMap(x => x.l), pl = rowsX.flatMap(x => x.pl);
+        return `<tr class="${cls}"><td>${label}</td>${vehCell(nVeh, nFleet, title)}${statCells(rowsX.reduce((a, x) => a + (x.c || 0), 0), l.length ? leaderStats(l) : null, pl.length ? leaderStats(pl) : null)}</tr>`;
+    };
+    let body;
+    if (team === 'ALL') {
+        const nonTruck = TEAM_LIST.filter(t => !isTruck(t));
+        const fleetAll = Object.values(VEH_TEAM_MAP).filter(t => nonTruck.includes(t)).length;
+        const runAll = new Set(cur.filter(r => r.bs && nonTruck.includes(r.doi)).map(r => r.bs)).size;
+        body = actRows.map(teamRow).join('')
+            + sumRow('Cộng đội xe hoạt động', actRows, actN, fleetN, 'Xe đội hoạt động có lệnh / tổng xe đội hoạt động', 'tot sub-tot')
+            + othRows.map(teamRow).join('')
+            + sumRow('Tổng đội xe (trừ xe tải)', [...actRows, ...othRows], runAll, fleetAll, 'Xe có lệnh / tổng xe trong danh mục, không tính xe tải', 'tot');
+    } else body = [...actRows, ...othRows].map(teamRow).join('');
     document.getElementById('execTeamTable').innerHTML = `<thead><tr><th>Đội</th><th class="num" title="Số xe có lệnh / số xe trong danh mục Data box">Xe chạy/DM</th><th class="num">Cont</th><th class="num">Cont/xe/ngày</th><th class="num" title="Năng suất so với ${escapeHtml(execShort(mode, prevK))}">± ${escapeHtml(execShort(mode, prevK))}</th></tr></thead><tbody>`
-        + teamData.map(teamRow).join('')
-        + (teams.length > 1 ? `<tr class="tot"><td>Tổng</td><td class="num" title="Xe thuộc đội xe hoạt động có lệnh / tổng đội xe hoạt động">${formatNum(actN)}<span class="muted">/${fleetN}</span></td><td class="num">${formatNum(contShown)}</td><td class="num">${fmt2(S.contPerVehDay)}</td><td class="num">${P ? chg(S.contPerVehDay, P.contPerVehDay) : '–'}</td></tr>` : '') + '</tbody>';
+        + body + '</tbody>';
 
     // Cần chú ý: xe nghỉ ≥ 3 ngày (tính tới ngày cuối của kỳ đã có dữ liệu) và xe năng suất thấp
     const refDate = open ? latest : endDate;

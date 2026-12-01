@@ -3995,10 +3995,12 @@ function renderExecReport() {
     // Đặt bố cục mục 3 (Tuần / Tháng) TRƯỚC khi vẽ biểu đồ, để biểu đồ lấy đúng chiều cao khung
     document.getElementById('execSec3').classList.toggle('month-mode', mode === 'ky');
     const teamName = teamLabel(team);
-    // Đội xe hoạt động = TT, CM, TNM, CT, HT (bỏ nhóm chưa có tài xế / chờ thanh lý / xe tải)
+    // Nhóm hoạt động = TT, CM, TNM, CT, HT; tổng đội xe = mọi nhóm trừ xe tải (gồm chưa có tài xế, chờ thanh lý)
+    const isTruck = t => /XE TẢI|XE TAI/.test(String(t || '').toUpperCase());
     const ACTIVE_TEAMS = TEAM_LIST.filter(t => !INACTIVE_TEAM(t));
-    const fleetOf = t => t === 'Khác' ? 0 : Object.values(VEH_TEAM_MAP).filter(x => t === 'ALL' ? ACTIVE_TEAMS.includes(x) : x === t).length;
-    const activeVeh = list => new Set(list.filter(r => r.bs && (team === 'ALL' ? ACTIVE_TEAMS.includes(r.doi) : true)).map(r => r.bs)).size;
+    const FLEET_TEAMS = TEAM_LIST.filter(t => !isTruck(t));
+    const fleetOf = t => t === 'Khác' ? 0 : Object.values(VEH_TEAM_MAP).filter(x => t === 'ALL' ? FLEET_TEAMS.includes(x) : x === t).length;
+    const activeVeh = list => new Set(list.filter(r => r.bs && (team === 'ALL' ? FLEET_TEAMS.includes(r.doi) : true)).map(r => r.bs)).size;
 
     // Dữ liệu theo đội + ngày
     let latest = null;
@@ -4039,7 +4041,7 @@ function renderExecReport() {
             P ? execDelta(S.cont, P.cont, prevLbl) : execDelta(0, 0, execShort(mode, prevK)), Y ? execDelta(S.cont, Y.cont, lyLbl) : ''),
         kpi('Lệnh hoàn thành', formatNum(S.total), 'lệnh', `${formatNum(S.h)} có hàng · ${formatNum(S.r)} rỗng`,
             P ? execDelta(S.total, P.total, prevLbl) : '', Y ? execDelta(S.total, Y.total, lyLbl) : ''),
-        kpi(`Xe có hoạt động trong ${unitP}`, formatNum(actN), fleetN ? `/ ${formatNum(fleetN)} xe` : 'xe', fleetN ? `${fmt1(actN / fleetN * 100)}% đội xe hoạt động có lệnh` : 'số đầu xe có lệnh',
+        kpi(`Xe có hoạt động trong ${unitP}`, formatNum(actN), fleetN ? `/ ${formatNum(fleetN)} xe` : 'xe', fleetN ? `${fmt1(actN / fleetN * 100)}% đội xe có lệnh (trừ xe tải)` : 'số đầu xe có lệnh',
             P ? execDelta(actN, actP, prevLbl) : '', Y ? execDelta(actN, actY, lyLbl) : ''),
         kpi('Năng suất', fmt2(S.contPerVehDay), 'cont/xe/ngày', `trên ${formatNum(S.vehDays)} ngày-xe`,
             P ? execDelta(S.contPerVehDay, P.contPerVehDay, prevLbl) : '', Y ? execDelta(S.contPerVehDay, Y.contPerVehDay, lyLbl) : ''),
@@ -4072,7 +4074,6 @@ function renderExecReport() {
         + (cmdRest ? `<tr class="sub"><td>Loại khác</td><td class="num">${formatNum(cmdRest)}</td><td class="num">${Math.round(cmdRest / S.total * 100)}%</td><td></td></tr>` : '') + '</tbody>';
 
     // Đội xe: hiện đủ mọi nhóm trong Data box (xe tải chỉ hiện khi có lệnh); nhóm không có lệnh để "–"
-    const isTruck = t => /XE TẢI|XE TAI/.test(String(t || '').toUpperCase());
     const inTeam = (t, r) => t === 'Khác' ? !TEAM_LIST.includes(r.doi) : r.doi === t;
     const mk = t => { const l = cur.filter(r => inTeam(t, r)); return { t, l, st: l.length ? leaderStats(l) : null, pl: prev.filter(r => inTeam(t, r)) }; };
     const actRows = (team === 'ALL' ? ACTIVE_TEAMS : (INACTIVE_TEAM(team) ? [] : [team])).map(mk);
@@ -4091,13 +4092,8 @@ function renderExecReport() {
     };
     let body;
     if (team === 'ALL') {
-        const nonTruck = TEAM_LIST.filter(t => !isTruck(t));
-        const fleetAll = Object.values(VEH_TEAM_MAP).filter(t => nonTruck.includes(t)).length;
-        const runAll = new Set(cur.filter(r => r.bs && nonTruck.includes(r.doi)).map(r => r.bs)).size;
-        body = actRows.map(teamRow).join('')
-            + sumRow('Cộng đội xe hoạt động', actRows, actN, fleetN, 'Xe đội hoạt động có lệnh / tổng xe đội hoạt động', 'tot sub-tot')
-            + othRows.map(teamRow).join('')
-            + sumRow('Tổng đội xe (trừ xe tải)', [...actRows, ...othRows], runAll, fleetAll, 'Xe có lệnh / tổng xe trong danh mục, không tính xe tải', 'tot');
+        body = actRows.map(teamRow).join('') + othRows.map(teamRow).join('')
+            + sumRow('Tổng đội xe (trừ xe tải)', [...actRows, ...othRows], actN, fleetN, 'Xe có lệnh / tổng xe trong danh mục, không tính xe tải', 'tot');
     } else body = [...actRows, ...othRows].map(teamRow).join('');
     document.getElementById('execTeamTable').innerHTML = `<thead><tr><th>Đội</th><th class="num" title="Số xe có lệnh / số xe trong danh mục Data box">Xe chạy/DM</th><th class="num">Cont</th><th class="num">Cont/xe/ngày</th><th class="num" title="Năng suất so với ${escapeHtml(execShort(mode, prevK))}">± ${escapeHtml(execShort(mode, prevK))}</th></tr></thead><tbody>`
         + body + '</tbody>';

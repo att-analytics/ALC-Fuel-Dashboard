@@ -424,6 +424,8 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
 .perf-panel td.num { text-align: right; white-space: nowrap; font-weight: 600; }
 .perf-note { color: var(--muted); font-size: 11px; margin-top: 6px; }
 
+.exec-sub-note { font-size: 11.5px; color: var(--muted); margin: -4px 0 4px; }
+
     </style>
 </head>
 <body>
@@ -617,9 +619,8 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
                             <div class="chart-note" style="margin-bottom:0;" id="leaderSameNote">So sánh lũy kế tới cùng một ngày trong kỳ lương (kỳ chạy từ ngày 26 tháng trước đến 25).</div>
                         </div>
                     </div>
-                    <div class="leader-row1-grid" style="margin-bottom:0;">
-                        <div><div class="chart-sub-title" id="leaderCumulTitle">Tổng từng kỳ lương</div><div id="chartLeaderCumul" style="height:330px;"></div></div>
-                        <div><div class="chart-sub-title" id="leaderSameDayTitle">Tới cùng ngày của các kỳ</div><div id="chartLeaderSameDay" style="height:330px;"></div></div>
+                    <div>
+                        <div class="chart-sub-title" id="leaderCumulTitle">Tổng từng kỳ lương</div><div class="chart-note" style="margin:0 0 4px;" id="leaderSameDayTitle"></div><div id="chartLeaderCumul" style="height:340px;"></div>
                     </div>
                 </div>
                 <div class="card" id="leaderDailyCard" style="display:none;">
@@ -799,9 +800,8 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
                         <div id="execTrendBox"><div class="exec-h" id="execTrendTitle">3. Xu hướng sản lượng</div><div id="chartExecTrend" class="exec-chart"></div></div>
                         <div id="execDailyBox"><div class="exec-h" id="execDailyTitle">Sản lượng từng ngày</div><div id="chartExecDaily" class="exec-chart"></div></div>
                     </div>
-                    <div class="exec-grid2 exec-row-b" id="execRowB">
-                        <div><div class="exec-h" id="execMonthTotalTitle">Tổng sản lượng từng tháng</div><div id="chartExecMonthTotal" class="exec-chart"></div></div>
-                        <div><div class="exec-h" id="execSameDayTitle">Tới cùng ngày của tháng</div><div id="chartExecSameDay" class="exec-chart"></div></div>
+                    <div class="exec-row-b" id="execRowB">
+                        <div class="exec-h" id="execMonthTotalTitle">Tổng sản lượng từng tháng</div><div class="exec-sub-note" id="execSameDayTitle"></div><div id="chartExecMonthTotal" class="exec-chart"></div>
                     </div>
                     <div class="exec-foot-note" id="execSameDayNote"></div>
                 </div>
@@ -2947,13 +2947,13 @@ function renderLeaderSamePeriod(curKy) {
     const unit = metricUnit();
     let latest = null;
     LEADER_ORDERS.forEach(r => { const d = parseDmy(r.ht); if (d && (!latest || d > latest)) latest = d; });
-    if (!curKy || !LEADER_RC) { emptyChart('chartLeaderCumul', 'Chưa có dữ liệu'); emptyChart('chartLeaderSameDay', ''); return null; }
+    if (!curKy || !LEADER_RC) { emptyChart('chartLeaderCumul', 'Chưa có dữ liệu'); return null; }
     const e = kyEndDate(curKy), s0 = kyStartDate(curKy);
     const cutDate = latest && latest >= s0 && latest < e ? latest : e;
-    const res = renderExecMonthCompare(LEADER_RC, curKy, cutDate, { unit, ids: { total: 'chartLeaderCumul', same: 'chartLeaderSameDay', title: 'leaderSameDayTitle', note: null } });
+    const res = renderExecMonthCompare(LEADER_RC, curKy, cutDate, { unit, ids: { total: 'chartLeaderCumul', title: 'leaderSameDayTitle', note: null } });
     if (!res) return null;
     document.getElementById('leaderCumulTitle').innerText = `Tổng ${unit === 'cont' ? 'sản lượng cont' : 'số lệnh'} từng kỳ lương (6 kỳ gần nhất)`;
-    document.getElementById('leaderSameNote').innerText = `Kỳ lương chạy từ ngày 26 tháng trước đến 25. Biểu đồ phải so các kỳ tới cùng ngày thứ ${res.n + 1}; dấu % trên cột kỳ trước: kỳ hiện tại cao (▲) / thấp (▼) hơn kỳ đó.`;
+    document.getElementById('leaderSameNote').innerText = `Kỳ lương chạy từ ngày 26 tháng trước đến 25. Phần đậm của mỗi cột = tới cùng ngày thứ ${res.n + 1}; dấu % trong phần đậm của kỳ trước: kỳ hiện tại cao (▲) / thấp (▼) hơn kỳ đó.`;
     // Chip nhận xét
     const vals = res.list.map(k => res.same[k]);
     const curVal = vals[vals.length - 1], prevVals = vals.slice(0, -1).filter(v => v > 0);
@@ -2976,11 +2976,11 @@ function renderLeaderDailyChart(targetW, rowsForWeek) {
     rowsForWeek.forEach(r => { const i = days.indexOf(r.dm); if (i >= 0) lenh[i] += 1; });
     const wStart = execStart('week', targetW);
     for (let i = 0; i < 7; i++) cont[i] = LEADER_RC_CONT ? LEADER_RC_CONT.day(new Date(wStart.getTime() + i * 86400000)) : 0;
-    const x = days.map((d, i) => `${wd[i]} ${d}`);
+    const x = wd.slice();
     const lbl = arr => arr.map(v => v ? formatNum(v) : '');
     Plotly.react('chartLeaderDaily', [
-        { x, y: cont, name: 'Sản lượng cont', type: 'bar', marker: { color: C.s1 }, text: lbl(cont), textposition: 'outside', textfont: { size: 11, color: C.ink }, cliponaxis: false, hovertemplate: '%{x} · <b>%{y:,.1f}</b> cont<extra></extra>' },
-        { x, y: lenh, name: 'Số lệnh', type: 'bar', marker: { color: C.s2 }, text: lbl(lenh), textposition: 'outside', textfont: { size: 11, color: C.ink }, cliponaxis: false, hovertemplate: '%{x} · <b>%{y:,.0f}</b> lệnh<extra></extra>' }
+        { x, y: cont, name: 'Sản lượng cont', type: 'bar', marker: { color: C.s1 }, text: lbl(cont), textposition: 'outside', textfont: { size: 11, color: C.ink }, cliponaxis: false, customdata: days, hovertemplate: '%{x} %{customdata} · <b>%{y:,.0f}</b> cont<extra></extra>' },
+        { x, y: lenh, name: 'Số lệnh', type: 'bar', marker: { color: C.s2 }, text: lbl(lenh), textposition: 'outside', textfont: { size: 11, color: C.ink }, cliponaxis: false, customdata: days, hovertemplate: '%{x} %{customdata} · <b>%{y:,.0f}</b> lệnh<extra></extra>' }
     ], baseLayout({ barmode: 'group', bargap: 0.28, bargroupgap: 0.06, showlegend: true, legend: { orientation: 'h', y: 1.12, x: 0 }, margin: { t: 30, l: 48, r: 16, b: 36 }, yaxis: { range: [0, Math.max(...cont, ...lenh, 5) * 1.2] } }), PLOTLY_CFG);
     const tc = cont.reduce((a, b) => a + b, 0), tl = lenh.reduce((a, b) => a + b, 0);
     const opt = src && src.selectedOptions[0] ? src.selectedOptions[0].text : targetW;
@@ -3953,7 +3953,7 @@ function execPrevKey(mode, key) {
     return mm === 1 ? `12/${yy - 1}` : `${String(mm - 1).padStart(2, '0')}/${yy}`;
 }
 const execLastYearKey = (mode, key) => mode === 'week' ? key.replace(/^(\d{4})/, y => String(+y - 1)) : key.slice(0, 3) + String(+key.slice(3) - 1);
-const execShort = (mode, key) => mode === 'week' ? `Tuần ${parseInt(key.slice(-2), 10)}${key.slice(0, 4) !== String(new Date().getFullYear()) ? '/' + key.slice(0, 4) : ''}` : `T${key.slice(0, 2)}/${key.slice(3)}`;
+const execShort = (mode, key) => mode === 'week' ? `W${parseInt(key.slice(-2), 10)}${key.slice(0, 4) !== String(new Date().getFullYear()) ? '/' + key.slice(2, 4) : ''}` : `T${key.slice(0, 2)}/${key.slice(3)}`;
 function execLong(mode, key) {
     const s = execStart(mode, key), e = new Date(s.getTime() + (execLen(mode, key) - 1) * EXEC_DAY);
     return mode === 'week'
@@ -4135,13 +4135,14 @@ function renderExecReport() {
     const daily = k => Array.from({ length: execLen(mode, k) }, (_, i) => RC.day(atOff(k, i)));
     const dc = daily(key).slice(0, cutoff + 1), dp = daily(prevK);
     const wd = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
-    const xl = Array.from({ length: len }, (_, i) => { const d = new Date(start.getTime() + i * EXEC_DAY); return mode === 'week' ? `${wd[d.getDay()]} ${dShort(d)}` : dShort(d); });
+    const xl = Array.from({ length: len }, (_, i) => { const d = new Date(start.getTime() + i * EXEC_DAY); return mode === 'week' ? wd[d.getDay()] : dShort(d); });
+    const curDates = Array.from({ length: len }, (_, i) => dShort(new Date(start.getTime() + i * EXEC_DAY)));
     // Hai cột sát nhau theo ngày thứ N: kỳ trước (xanh nhạt) | kỳ đang xem (xanh đậm)
     const dpL = dp.slice(0, len), prevDates = dpL.map((_, i) => dShort(new Date(execStart(mode, prevK).getTime() + i * EXEC_DAY)));
     const lblTxt = arr => mode === 'week' ? arr.map(v => v ? formatNum(Math.round(v)) : '') : undefined;
     Plotly.react('chartExecDaily', [
         { x: xl.slice(0, dpL.length), y: dpL, type: 'bar', name: execShort(mode, prevK), marker: { color: C.s2 }, text: lblTxt(dpL), textposition: 'outside', textfont: { size: 10, color: '#64748B' }, cliponaxis: false, customdata: prevDates, hovertemplate: `${execShort(mode, prevK)} · %{customdata}: <b>%{y:,.0f}</b> cont<extra></extra>` },
-        { x: xl.slice(0, dc.length), y: dc, type: 'bar', name: execShort(mode, key), marker: { color: C.s1 }, text: lblTxt(dc), textposition: 'outside', textfont: { size: 10, color: C.ink }, cliponaxis: false, hovertemplate: '%{x}: <b>%{y:,.0f}</b> cont<extra></extra>' }
+        { x: xl.slice(0, dc.length), y: dc, type: 'bar', name: execShort(mode, key), marker: { color: C.s1 }, text: lblTxt(dc), textposition: 'outside', textfont: { size: 10, color: C.ink }, cliponaxis: false, customdata: curDates.slice(0, dc.length), hovertemplate: `${execShort(mode, key)} · %{customdata}: <b>%{y:,.0f}</b> cont<extra></extra>` }
     ], baseLayout({ barmode: 'group', bargap: 0.28, bargroupgap: 0.06, margin: { t: 24, l: 40, r: 10, b: 30 }, showlegend: true, legend: { orientation: 'h', y: 1.15, x: 0, font: { size: 11 }, traceorder: 'normal' }, xaxis: { tickangle: 0, nticks: mode === 'week' ? 7 : 11 }, yaxis: { range: [0, Math.max(...dc, ...dpL, 1) * 1.22] } }), PLOTLY_CFG);
     document.getElementById('execDailyTitle').innerText = `Cont từng ngày · ${execShort(mode, key)} so với ${execShort(mode, prevK)}`;
 
@@ -4176,7 +4177,7 @@ function renderExecReport() {
 }
 
 function resizeExecCharts() {
-    ['chartExecTrend', 'chartExecDaily', 'chartExecMaint', 'chartExecMonthTotal', 'chartExecSameDay'].forEach(id => { const el = document.getElementById(id); if (el && el.data) Plotly.Plots.resize(el); });
+    ['chartExecTrend', 'chartExecDaily', 'chartExecMaint', 'chartExecMonthTotal'].forEach(id => { const el = document.getElementById(id); if (el && el.data) Plotly.Plots.resize(el); });
 }
 function toggleExecPresent(force) {
     EXEC_PRESENT = typeof force === 'boolean' ? force : !EXEC_PRESENT;
@@ -4336,7 +4337,7 @@ function renderExecMaint(ctx) {
         <div class="exec-kpis">${kpisMooc}</div>
         <div style="margin-top:8px;"><div class="exec-mooc-tablebox">${moocTable}</div>${planHtml('KH Mooc')}</div>`;
 
-    const xl = M.days.map(d => { const t = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); return `${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][t.getDay()]} ${dd(d)}`; });
+    const xl = M.days.map(d => { const t = new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8, 10)); return M.days.length <= 7 ? ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][t.getDay()] : `${['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][t.getDay()]} ${dd(d)}`; });
     Plotly.react('chartExecMaint', [
         { x: xl, y: runs, type: 'bar', name: 'Xe có lệnh', marker: { color: C.s1 }, text: runs.map(v => v ?? ''), textposition: 'outside', textfont: { size: 11, color: C.ink }, cliponaxis: false, hovertemplate: '%{x}: <b>%{y}</b> xe có lệnh<extra></extra>' }
     ], baseLayout({ margin: { t: 18, l: 34, r: 8, b: 28 }, showlegend: false, yaxis: { range: [0, Math.max(...runs.map(v => v || 0), 1) * 1.2] }, xaxis: { nticks: 8 } }), PLOTLY_CFG);
@@ -4355,7 +4356,7 @@ function kyOfDate(d) {
 }
 function renderExecMonthCompare(RC, curKy, cutDate, opt) {
     opt = opt || {};
-    const unit = opt.unit || 'cont', ids = opt.ids || { total: 'chartExecMonthTotal', same: 'chartExecSameDay', title: 'execSameDayTitle', note: 'execSameDayNote' };
+    const unit = opt.unit || 'cont', ids = opt.ids || { total: 'chartExecMonthTotal', title: 'execSameDayTitle', note: 'execSameDayNote' };
     const kys = [...new Set(LEADER_ORDERS.map(r => r.kl))].filter(Boolean).sort((a, b) => kyKey(a).localeCompare(kyKey(b)));
     const idx = kys.indexOf(curKy);
     if (idx < 0) return;
@@ -4373,24 +4374,24 @@ function renderExecMonthCompare(RC, curKy, cutDate, opt) {
     const lbl = k => `T${k.slice(0, 2)}/${k.slice(5)}`;
     const colors = list.map((k, i) => k === curKy ? C.s1 : (i === list.length - 2 ? C.s2 : '#CBD5E1'));
     const x = list.map(lbl);
-    // Tổng từng kỳ (kỳ hiện tại chỉ tới ngày đã có dữ liệu)
-    const tv = list.map(k => Math.round(tot[k]));
-    Plotly.react(ids.total, [{
-        x, y: tv, type: 'bar', marker: { color: colors },
-        text: tv.map((v, i) => formatNum(v) + (list[i] === curKy && !full ? `<br><span style="font-size:10px">đến ${dShort(cutDate)}</span>` : '')),
-        textposition: 'outside', textfont: { size: 11, color: C.ink }, cliponaxis: false,
-        hovertemplate: `%{x}: <b>%{y:,.0f}</b> ${unit}<extra></extra>`
-    }], baseLayout({ margin: { t: 24, l: 44, r: 10, b: 30 }, showlegend: false, yaxis: { range: [0, Math.max(...tv, 1) * 1.28] } }), PLOTLY_CFG);
-    // Tới cùng ngày thứ n+1: số kỳ cũ kèm % kỳ hiện tại cao/thấp hơn
-    const sv = list.map(k => Math.round(same[k])), cur = sv[sv.length - 1];
-    Plotly.react(ids.same, [{
-        x, y: sv, type: 'bar', marker: { color: colors },
-        text: sv.map((v, i) => { if (list[i] === curKy || !v) return formatNum(v); const p = (cur - v) / v * 100; return `${formatNum(v)}<br><span style="font-size:10px">${p >= 0 ? '▲' : '▼'}${Math.round(Math.abs(p))}%</span>`; }),
-        textposition: 'outside', textfont: { size: 11, color: C.ink }, cliponaxis: false,
-        hovertemplate: `%{x}: <b>%{y:,.0f}</b> ${unit} tới cùng mốc<extra></extra>`
-    }], baseLayout({ margin: { t: 24, l: 44, r: 10, b: 30 }, showlegend: false, yaxis: { range: [0, Math.max(...sv, 1) * 1.32] } }), PLOTLY_CFG);
-    document.getElementById(ids.title).innerText = full ? `Cả kỳ (tới ngày 25) – so sánh ${list.length} tháng` : `Tới ngày thứ ${n + 1} của kỳ (cùng mốc ${dShort(cutDate)})`;
-    if (ids.note) document.getElementById(ids.note).innerText = `Tháng tính theo kỳ lương (26 tháng trước – 25). Dấu % trên cột các tháng trước: ${lbl(curKy)} cao (▲) / thấp (▼) hơn tháng đó bao nhiêu % khi so tới cùng ngày thứ ${n + 1}.`;
+    // 1 biểu đồ cột chồng: phần đậm = tới cùng ngày thứ n+1 của kỳ; phần xám = phần còn lại của kỳ; nhãn trên = cả kỳ
+    const tv = list.map(k => Math.round(tot[k])), sv = list.map(k => Math.round(same[k])), cur = sv[sv.length - 1];
+    const rest = tv.map((v, i) => Math.max(0, v - sv[i]));
+    const pct = sv.map((v, i) => list[i] === curKy || !v ? null : (cur - v) / v * 100);
+    const cutLbl = full ? 'Cả kỳ' : `Tới ngày thứ ${n + 1} (${dShort(cutDate)})`;
+    const cd = list.map((k, i) => [formatNum(rest[i]), formatNum(tv[i]), pct[i] == null ? '' : `<br>${lbl(curKy)} ${pct[i] >= 0 ? 'cao' : 'thấp'} hơn ${fmt1(Math.abs(pct[i]))}% (cùng mốc)`]);
+    const traces = [
+        { x, y: sv, type: 'bar', name: full ? 'Cả kỳ' : `Tới ngày thứ ${n + 1}`, marker: { color: list.map(k => k === curKy ? C.s1 : C.s2) },
+          text: sv.map((v, i) => pct[i] == null ? '' : `${pct[i] >= 0 ? '▲' : '▼'}${Math.round(Math.abs(pct[i]))}%`), textposition: 'inside', insidetextanchor: 'end', textfont: { size: 10, color: '#fff' },
+          customdata: cd, hovertemplate: `<b>%{x}</b><br>${cutLbl}: <b>%{y:,.0f}</b> ${unit}<br>Phần còn lại của kỳ: %{customdata[0]}<br>Cả kỳ: %{customdata[1]}%{customdata[2]}<extra></extra>` },
+        { x, y: rest, type: 'bar', name: 'Phần còn lại của kỳ', marker: { color: '#CBD5E1' }, hoverinfo: 'skip' }
+    ];
+    const ann = list.map((k, i) => ({ x: x[i], y: tv[i], yanchor: 'bottom', showarrow: false, font: { size: 11, color: C.ink },
+        text: formatNum(tv[i]) + (k === curKy && !full ? `<br><span style="font-size:10px">đến ${dShort(cutDate)}</span>` : '') }));
+    Plotly.react(ids.total, traces, baseLayout({ barmode: 'stack', bargap: 0.35, margin: { t: 24, l: 44, r: 10, b: 30 }, showlegend: !full,
+        legend: { orientation: 'h', y: -0.14, x: 0, font: { size: 11 } }, annotations: ann, yaxis: { range: [0, Math.max(...tv, 1) * 1.25] } }), PLOTLY_CFG);
+    if (ids.title) document.getElementById(ids.title).innerText = full ? `Cả kỳ (tới ngày 25) – so sánh ${list.length} tháng` : `Cả cột: cả kỳ · phần đậm: tới ngày thứ ${n + 1} của kỳ (cùng mốc ${dShort(cutDate)})`;
+    if (ids.note) document.getElementById(ids.note).innerText = `Tháng tính theo kỳ lương (26 tháng trước – 25). Dấu % trong phần đậm của các tháng trước: ${lbl(curKy)} cao (▲) / thấp (▼) hơn tháng đó bao nhiêu % khi so tới cùng ngày thứ ${n + 1}.`;
     const cur0 = Math.round(same[curKy]), prevK0 = list[list.length - 2];
     return { list, same, tot, n, full, curVal: cur0, prevK: prevK0, lbl };
 }

@@ -2952,7 +2952,7 @@ function renderLeaderSamePeriod(curKy) {
     const cutDate = latest && latest >= s0 && latest < e ? latest : e;
     const res = renderExecMonthCompare(LEADER_RC, curKy, cutDate, { unit, ids: { total: 'chartLeaderCumul', title: 'leaderSameDayTitle', note: null } });
     if (!res) return null;
-    document.getElementById('leaderCumulTitle').innerText = `Tổng ${unit === 'cont' ? 'sản lượng cont' : 'số lệnh'} từng kỳ lương (6 kỳ gần nhất)`;
+    document.getElementById('leaderCumulTitle').innerText = `Tổng ${unit === 'cont' ? 'sản lượng cont' : 'số lệnh'} từng kỳ lương (12 kỳ gần nhất)`;
     document.getElementById('leaderSameNote').innerText = `Kỳ lương chạy từ ngày 26 tháng trước đến 25. Phần đậm của mỗi cột = tới cùng ngày thứ ${res.n + 1}; dấu % trong phần đậm của kỳ trước: kỳ hiện tại cao (▲) / thấp (▼) hơn kỳ đó.`;
     // Chip nhận xét
     const vals = res.list.map(k => res.same[k]);
@@ -4150,7 +4150,7 @@ function renderExecReport() {
     const cutDate = open ? latest : endDate;
     const curKy = mode === 'ky' ? key : kyOfDate(cutDate);
     renderExecMonthCompare(RC, curKy, cutDate);
-    document.getElementById('execMonthTotalTitle').innerText = mode === 'ky' ? `3. Sản lượng cont 6 tháng gần nhất` : `3. Sản lượng cont theo tháng (kỳ lương)`;
+    document.getElementById('execMonthTotalTitle').innerText = mode === 'ky' ? `3. Sản lượng cont 12 tháng gần nhất` : `3. Sản lượng cont theo tháng (kỳ lương)`;
     if (mode === 'ky') document.getElementById('execDailyTitle').innerText = `Cont từng ngày trong kỳ · so với ${execShort(mode, prevK)} theo ngày thứ N`;
 
     // Tóm tắt tự viết
@@ -4360,7 +4360,7 @@ function renderExecMonthCompare(RC, curKy, cutDate, opt) {
     const kys = [...new Set(LEADER_ORDERS.map(r => r.kl))].filter(Boolean).sort((a, b) => kyKey(a).localeCompare(kyKey(b)));
     const idx = kys.indexOf(curKy);
     if (idx < 0) return;
-    const list = kys.slice(Math.max(0, idx - 5), idx + 1);
+    const list = kys.slice(Math.max(0, idx - 11), idx + 1);   // 12 kỳ liền kề
     const n = Math.round((cutDate - kyStartDate(curKy)) / EXEC_DAY);       // ngày thứ n+1 của kỳ
     const kyLenCur = Math.round((kyEndDate(curKy) - kyStartDate(curKy)) / EXEC_DAY) + 1;
     const full = n + 1 >= kyLenCur;
@@ -4388,8 +4388,8 @@ function renderExecMonthCompare(RC, curKy, cutDate, opt) {
     ];
     const ann = list.map((k, i) => ({ x: x[i], y: tv[i], yanchor: 'bottom', showarrow: false, font: { size: 11, color: C.ink },
         text: formatNum(tv[i]) + (k === curKy && !full ? `<br><span style="font-size:10px">đến ${dShort(cutDate)}</span>` : '') }));
-    Plotly.react(ids.total, traces, baseLayout({ barmode: 'stack', bargap: 0.35, margin: { t: 24, l: 44, r: 10, b: 30 }, showlegend: !full,
-        legend: { orientation: 'h', y: -0.14, x: 0, font: { size: 11 } }, annotations: ann, yaxis: { range: [0, Math.max(...tv, 1) * 1.25] } }), PLOTLY_CFG);
+    Plotly.react(ids.total, traces, baseLayout({ barmode: 'stack', bargap: 0.3, margin: { t: 24, l: 44, r: 10, b: 30 }, showlegend: !full,
+        legend: { orientation: 'h', y: 1.0, yanchor: 'bottom', x: 1, xanchor: 'right', font: { size: 11 } }, annotations: ann, yaxis: { range: [0, Math.max(...tv, 1) * 1.25] } }), PLOTLY_CFG);
     if (ids.title) document.getElementById(ids.title).innerText = full ? `Cả kỳ (tới ngày 25) – so sánh ${list.length} tháng` : `Cả cột: cả kỳ · phần đậm: tới ngày thứ ${n + 1} của kỳ (cùng mốc ${dShort(cutDate)})`;
     if (ids.note) document.getElementById(ids.note).innerText = `Tháng tính theo kỳ lương (26 tháng trước – 25). Dấu % trong phần đậm của các tháng trước: ${lbl(curKy)} cao (▲) / thấp (▼) hơn tháng đó bao nhiêu % khi so tới cùng ngày thứ ${n + 1}.`;
     const cur0 = Math.round(same[curKy]), prevK0 = list[list.length - 2];

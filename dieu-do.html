@@ -107,7 +107,7 @@ button, input { font: inherit; color: inherit; }
 .block-h .logic b { font-weight: 600; color: var(--muted); }
 
 .tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.tbl col.c-kh { width: 9%; } .tbl col.c-sl { width: 74px; } .tbl col.c-xe { width: 96px; } .tbl col.c-ct { width: 112px; } .tbl col.c-nd { width: 19%; }
+.tbl col.c-sl { width: 74px; } .tbl col.c-xe { width: 96px; } .tbl col.c-mo { width: 70px; } .tbl col.c-ct { width: 112px; } .tbl col.c-nd { width: 19%; }
 .tbl col.c-t { width: 86px; } .tbl col.c-nv { width: 112px; }
 .tbl th { text-align: left; font-weight: 600; font-size: 11.5px; color: var(--muted); padding: 7px 10px; background: #F8FAFC; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .tbl td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.45; overflow-wrap: anywhere; }
@@ -117,7 +117,7 @@ button, input { font: inherit; color: inherit; }
 .tbl .moi { display: inline-block; margin-top: 2px; font-size: 10.5px; font-weight: 700; color: #B45309; background: var(--warn-bg); border-radius: 4px; padding: 0 4px; }
 .tbl .ct { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl .sub { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
-.tbl .kh b { font-weight: 600; } .tbl .xe { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.tbl .nd b { font-weight: 600; } .tbl .xe { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tbl .t { white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tbl .t.dx { color: var(--dx); } .tbl .t.yc { color: var(--yc); } .tbl .t.ht { color: var(--ht); }
 .tbl .nv { color: var(--ink-2); font-size: 12px; }
@@ -128,7 +128,6 @@ button, input { font: inherit; color: inherit; }
   .tbl tr { display: block; border-bottom: 1px solid var(--line); padding: 6px 2px; }
   .tbl td { display: inline-block; border: 0; padding: 2px 8px; }
   .tbl td.nd, .tbl td.loi { display: block; }
-  .tbl td.kh { display: inline-block; }
   .tbl td.e { display: none; }
   .tbl td[data-l]::before { content: attr(data-l) " "; font-weight: 400; color: var(--muted); }
 }
@@ -387,11 +386,11 @@ function renderBlocks() {
     shown += rows.length;
     const tr = rows.map(d => {
       return `<tr>
-      <td class="kh"><b>${hl(d.khach, q)}</b></td>
       <td><span class="sl">${hl(d.so_lenh, q)}</span>${d.moi ? '<br><span class="moi">mới</span>' : ""}</td>
       <td data-l="Xe" class="xe${d.xe ? "" : " e"}">${hl(d.xe, q)}</td>
+      <td data-l="Mooc" class="xe${d.mooc ? "" : " e"}">${hl(d.mooc, q)}</td>
       <td data-l="Cont" class="${d.cont ? "" : "e"}"><span class="ct">${d.cont ? hl(d.cont, q) : '<span class="sub">–</span>'}</span></td>
-      <td class="nd">${esc(d.loai)}${d.mooc ? " · mooc " + hl(d.mooc, q) : ""}<span class="sub">${hl(d.di, q)} → ${hl(d.den, q)}</span></td>
+      <td class="nd"><b>${hl(d.khach, q)}</b> · ${esc(d.loai)}<span class="sub">${hl(d.di, q)} → ${hl(d.den, q)}</span></td>
       <td class="loi">${hl(d.loi || gonLoi(d), q)}</td>
       <td class="t dx" data-l="ĐX" title="${esc(d.dx)}">${ngan(d.dx)}</td>
       <td class="t yc" data-l="YC HT" title="${esc(d.yc)}">${ngan(d.yc)}</td>
@@ -402,8 +401,8 @@ function renderBlocks() {
     return `<section class="panel block"><div class="block-h">
         <div class="row1"><span class="code">${esc(n.ma)}</span><span class="t">${esc(n.ten)}</span><span class="k">${rows.length}${rows.length !== n.so ? " / " + n.so : ""} dòng</span></div>
         <div class="logic"><b>Logic:</b> ${esc(n.giai_thich)}</div></div>
-      <table class="tbl"><colgroup><col class="c-kh"><col class="c-sl"><col class="c-xe"><col class="c-ct"><col class="c-nd"><col><col class="c-t"><col class="c-t"><col class="c-t"><col class="c-nv"><col class="c-nv"></colgroup>
-      <thead><tr><th>Khách hàng</th><th>Số lệnh</th><th>Số xe</th><th>Số cont</th><th>Nội dung lệnh</th><th>Lỗi</th><th>Ngày ĐX</th><th>YC HT</th><th>Ngày HT</th><th>NV tạo lệnh</th><th>NV hoàn thành</th></tr></thead>
+      <table class="tbl"><colgroup><col class="c-sl"><col class="c-xe"><col class="c-mo"><col class="c-ct"><col class="c-nd"><col><col class="c-t"><col class="c-t"><col class="c-t"><col class="c-nv"><col class="c-nv"></colgroup>
+      <thead><tr><th>Số lệnh</th><th>Số xe</th><th>Số mooc</th><th>Số cont</th><th>Nội dung lệnh</th><th>Lỗi</th><th>Ngày ĐX</th><th>YC HT</th><th>Ngày HT</th><th>NV tạo lệnh</th><th>NV hoàn thành</th></tr></thead>
       <tbody>${tr}</tbody></table></section>`;
   }).join("");
   $("blocks").innerHTML = html || `<div class="panel empty" style="margin-top:10px"><b>${q || selCodes ? "Không có dòng nào khớp" : "Không còn lỗi nào"}</b>${q || selCodes ? "Xoá ô tìm kiếm hoặc bấm “Bỏ lọc”." : "Lần dò này không phát hiện vấn đề."}</div>`;

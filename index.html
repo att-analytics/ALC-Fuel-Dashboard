@@ -1040,7 +1040,7 @@ details.card[open] > summary::before { content: "▾ "; }
                     <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Tài khoản (ID) *</label><input id="new-user-id" type="text" placeholder="Nhập ID mới"></div>
                     <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Mật khẩu *</label><input id="new-user-pw" type="password" placeholder="Tối thiểu 8 ký tự" autocomplete="new-password"></div>
                     <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Họ tên / bộ phận</label><input id="new-user-name" type="text" placeholder="Nhập tên hoặc bộ phận"></div>
-                    <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Quyền hạn</label><select id="new-user-role"><option value="Viewer">Người xem (Viewer)</option><option value="DieuDo">Điều độ (chỉ Sổ điều độ)</option><option value="KeToan">Kế toán</option><option value="Leader">Lead ATT (gần như Admin, trừ quản lý tài khoản)</option><option value="Admin">Quản trị viên (Admin)</option></select></div>
+                    <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Quyền hạn</label><select id="new-user-role"><option value="Viewer">Người xem (Điều vận + Nhiên liệu)</option><option value="DieuDo">Điều độ (chỉ Sổ điều độ)</option><option value="KeToan">Kế toán (Kế toán + Nhiên liệu)</option><option value="Admin">Quản trị viên (Admin – mọi thao tác)</option></select></div>
                     <button class="alc-btn-primary" onclick="addAlcUser()">Tạo tài khoản</button>
                 </div>
             </div>
@@ -1388,7 +1388,7 @@ const TAB_META = {
     year_overview: ["Nhiên liệu · Xe lương chuyến", "Tổng quan theo tháng", "Quãng đường, tiêu thụ và suất tiêu hao nhiên liệu theo kỳ lương."],
     week_overview: ["Nhiên liệu · Xe lương chuyến", "Tổng quan theo tuần", "Quãng đường, tiêu thụ và suất tiêu hao nhiên liệu theo tuần."],
     reconcile: ["Nhiên liệu · Xe lương chuyến", "Đối soát đổ dầu", "Đối chiếu từng lần đổ dầu thanh toán qua Dibee với lượng dầu cảm biến GPS ghi nhận vào bình, theo từng xe từng ngày."],
-    ketoan_qt: ["Kế toán", "Quyết toán dầu đội 1", "Quyết toán dầu hằng kỳ cho xe Lương chuyến: số liệu GPS / Dibee / Leader tự điền, Kế toán và Lead ATT điền định mức quyết toán, Lead ATT duyệt, Kế toán chốt kỳ và xuất Excel theo mẫu."],
+    ketoan_qt: ["Kế toán", "Quyết toán dầu đội 1", "Quyết toán dầu hằng kỳ cho xe Lương chuyến: số liệu GPS / Dibee / Leader tự điền, Kế toán và Admin điền định mức quyết toán, Admin duyệt, Kế toán chốt kỳ và xuất Excel theo mẫu."],
     dieudo_home: ["Sổ điều độ", "Sổ điều độ", "Kiểm tra sổ điều độ so với lệnh Leader."],
     cost_salary: ["Kế toán", "Lương tài xế", "Tạm tính thu nhập tài xế theo chính sách lương và dữ liệu lệnh Leader (đang chuẩn bị)."],
     fuel_price: ["Chi phí vận hành", "Giá dầu thị trường", "Giá DO 0,05S theo giá chuẩn Petrolimex vùng 1, đối chiếu giá trần Bộ Công Thương, các nhà bán lẻ và giá ALC thực trả tại trạm (Dibee)."],
@@ -1841,6 +1841,32 @@ async function handleAlcLogout() {
     window.location.reload();
 }
 
+// ===== Quyền xem theo vai trò (07/12/2026) =====
+// Admin: mọi mục · Viewer: Điều vận + Nhiên liệu · Kế toán: Kế toán + Nhiên liệu · Điều độ: Sổ điều độ
+const ROLE_MENU_GROUPS = ['acc-leader', 'acc-fuel', 'acc-dieudo', 'acc-ketoan'];
+const ROLE_MENU = { Viewer: ['acc-leader', 'acc-fuel'], KeToan: ['acc-ketoan', 'acc-fuel'], DieuDo: ['acc-dieudo'] };
+const ROLE_HOME = { Viewer: 'exec_report', KeToan: 'ketoan_qt', DieuDo: 'dieudo_home', Admin: 'exec_report' };
+const ADMIN_TABS = ['data_import', 'data_check'];
+const roleGroups = role => role === 'Admin' ? ROLE_MENU_GROUPS : (ROLE_MENU[role] || ROLE_MENU.Viewer);
+function tabGroupOf(tab) {
+    const it = [...document.querySelectorAll('.sub-nav-item')].find(x => (x.getAttribute('onclick') || '').includes(`'${tab}'`));
+    const g = it && it.closest('.acc-group');
+    return g ? g.id : (tab === 'dieudo_home' ? 'acc-dieudo' : null);
+}
+function tabAllowed(tab) {
+    const role = (CURRENT_SESSION_AUTH && CURRENT_SESSION_AUTH.role) || 'Viewer';
+    if (!tab || role === 'Admin' || tab === 'user_admin') return true;
+    if (ADMIN_TABS.includes(tab)) return false;
+    const g = tabGroupOf(tab);
+    return !g || roleGroups(role).includes(g);
+}
+function goRoleHome() {
+    const role = (CURRENT_SESSION_AUTH && CURRENT_SESSION_AUTH.role) || 'Viewer';
+    const tab = ROLE_HOME[role] || 'exec_report';
+    const el = [...document.querySelectorAll('.sub-nav-item')].find(x => (x.getAttribute('onclick') || '').includes(`'${tab}'`));
+    switchTab(tab, el || null);
+}
+
 function applyUserPermissions(user) {
     if (!user?.id) return;
     document.getElementById("sb-user-id").innerText = `${user.id} · ${QT_ROLE_LABEL[user.role] || user.role || 'Viewer'}`;
@@ -1848,18 +1874,16 @@ function applyUserPermissions(user) {
     const lo = document.getElementById("btnExecLogout");
     if (lo) { lo.innerText = `Đăng xuất (${user.id})`; lo.title = `${user.name || user.id} · bấm để đăng xuất`; }
     const isAdmin = user.role === "Admin";
-    const adminLike = isAdmin || user.role === "Leader";   // Lead ATT: gần như Admin, trừ quản lý tài khoản
     const dieuDo = user.role === "DieuDo";
     showPerfChip(isAdmin && !EMBED_MODE);
-    ['acc-leader', 'acc-fuel'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = dieuDo ? 'none' : ''; });
-    const chk = document.getElementById("nav-check-label"); if (chk) chk.style.display = dieuDo ? 'none' : '';
+    const groups = roleGroups(user.role);
+    ROLE_MENU_GROUPS.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = groups.includes(id) && !(id === 'acc-ketoan' && OFFLINE_INITIAL_PAYLOAD) ? '' : 'none'; });
+    const chk = document.getElementById("nav-check-label"); if (chk) chk.style.display = isAdmin ? '' : 'none';
     const badge = document.getElementById("badgeInfo"); if (badge) badge.style.visibility = dieuDo ? 'hidden' : '';
-    if (dieuDo && CURRENT_TAB !== 'dieudo_home' && CURRENT_TAB !== 'user_admin') switchTab('dieudo_home', document.querySelector('#acc-dieudo .sub-nav-item'));
     document.getElementById("nav-admin-item").style.display = "block";
     document.getElementById("nav-admin-label").innerText = isAdmin ? "Quản lý tài khoản" : "Đổi mật khẩu";
-    document.getElementById("nav-import-label").style.display = adminLike && !OFFLINE_INITIAL_PAYLOAD ? "block" : "none";
-    const kt = document.getElementById("acc-ketoan");
-    if (kt) kt.style.display = qtCanSee(user.role) && !OFFLINE_INITIAL_PAYLOAD ? "block" : "none";
+    document.getElementById("nav-import-label").style.display = isAdmin && !OFFLINE_INITIAL_PAYLOAD ? "block" : "none";
+    if (!tabAllowed(CURRENT_TAB)) goRoleHome();
     renderUserTable();
 }
 
@@ -1881,7 +1905,7 @@ function renderUserTable() {
             <td class="txt-muted">${i + 1}</td>
             <td class="plate">${escapeHtml(u.id)}${isMe ? ' <span class="badge bg-gray">Bạn</span>' : ''}</td>
             <td>${escapeHtml(u.name || '–')}</td>
-            <td><span class="badge ${u.role === 'Admin' ? 'bg-blue' : u.role === 'KeToan' || u.role === 'Leader' ? 'bg-green' : 'bg-gray'}">${escapeHtml(QT_ROLE_LABEL[u.role] || u.role)}</span></td>
+            <td><span class="badge ${u.role === 'Admin' ? 'bg-blue' : u.role === 'KeToan' ? 'bg-green' : 'bg-gray'}">${escapeHtml(QT_ROLE_LABEL[u.role] || u.role)}</span></td>
             <td style="text-align:right; white-space:nowrap;">
                 <button class="tool-btn" data-id="${escapeHtml(u.id)}" onclick="openChangePasswordBox(this.dataset.id)">Đổi mật khẩu</button>
                 ${isRoot || isMe ? '<span class="txt-muted" style="font-size:12px; padding:0 6px;">' + (isRoot ? 'Gốc' : '') + '</span>' : `<button class="tool-btn" style="color:#DC2626;" data-id="${escapeHtml(u.id)}" onclick="deleteAlcUser(this.dataset.id)">Xóa</button>`}
@@ -2321,6 +2345,7 @@ function switchTab(tabName, el) {
 }
 
 function switchTabImpl(tabName, el) {
+    if (CURRENT_SESSION_AUTH && !tabAllowed(tabName)) { tabName = ROLE_HOME[CURRENT_SESSION_AUTH.role] || 'exec_report'; el = [...document.querySelectorAll('.sub-nav-item')].find(x => (x.getAttribute('onclick') || '').includes(`'${tabName}'`)) || null; }
     CURRENT_TAB = tabName;
     document.querySelectorAll('.sub-nav-item, .single-nav-header').forEach(item => item.classList.remove('active'));
     if (el) el.classList.add('active');
@@ -3713,7 +3738,7 @@ let FUEL_PRICE_ROWS = [], FUEL_SOURCES = FUEL_OFFICIAL_ORDER.slice(), FUEL_LOADE
 const fpTime = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null; };
 const fpDmy = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 const fpHm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-const fpIsAdmin = () => ['Admin', 'Leader'].indexOf(CURRENT_SESSION_AUTH?.role) >= 0;
+const fpIsAdmin = () => CURRENT_SESSION_AUTH?.role === 'Admin';
 
 async function openFuelPricePage() {
     document.getElementById('fpAdminCard').style.display = fpIsAdmin() ? 'block' : 'none';
@@ -4503,9 +4528,9 @@ function renderExecMonthCompare(RC, curKy, cutDate, opt) {
 //  Xuất Excel theo mẫu "Báo cáo tiêu hao nhiên liệu T10-26" (trình duyệt tự tạo file .xlsx, không cần thư viện ngoài).
 // =====================================================================
 const QT_RUT = { PENDING: 'Chưa duyệt', KEEP: 'Tính vào tiêu thụ', EXCLUDE: 'Loại khỏi tiêu thụ' };
-const QT_ROLE_LABEL = { Admin: 'Quản trị viên', Viewer: 'Người xem', KeToan: 'Kế toán', Leader: 'Lead ATT', DieuDo: 'Điều độ' };
+const QT_ROLE_LABEL = { Admin: 'Quản trị viên', Viewer: 'Người xem', KeToan: 'Kế toán', DieuDo: 'Điều độ', Leader: 'Lead ATT (cũ)' };
 const QT_DO_ADD = ['Đổ ngoài hệ thống', 'Ghi phiếu'];
-const QT_KT_ROLES = ['Admin', 'KeToan', 'Leader'];
+const QT_KT_ROLES = ['Admin', 'KeToan'];
 let QT = { ky: '', data: null, list: null, pending: {}, rutPending: {}, doPending: {}, doAdd: [], doRemove: {}, busy: false, detail: false };
 const qtDirtyCount = () => Object.keys(QT.pending).length + Object.keys(QT.rutPending).length + Object.keys(QT.doPending).length + Object.keys(QT.doRemove).length;
 
@@ -4546,7 +4571,7 @@ async function openQuyetToan() {
     const root = document.getElementById('qtRoot');
     if (!root) return;
     const role = (typeof CURRENT_SESSION_AUTH !== 'undefined' && CURRENT_SESSION_AUTH && CURRENT_SESSION_AUTH.role) || '';
-    if (!qtCanSee(role)) { root.innerHTML = `<div class="card placeholder-card"><div class="section-heading">Không có quyền</div><div class="chart-note">Mục Kế toán dành cho tài khoản Kế toán, Lead ATT và Admin.</div></div>`; return; }
+    if (!qtCanSee(role)) { root.innerHTML = `<div class="card placeholder-card"><div class="section-heading">Không có quyền</div><div class="chart-note">Mục Kế toán dành cho tài khoản Kế toán và Admin.</div></div>`; return; }
     if (!QT.list) {
         root.innerHTML = `<div class="card"><div class="chart-note" style="margin:0;">Đang tải danh sách kỳ…</div></div>`;
         const res = await callApi('qt_list');
@@ -4640,7 +4665,7 @@ function qtRender(loading) {
     if (!exists) {
         root.innerHTML = html + `<div class="card placeholder-card"><div class="section-heading">Kỳ ${qtEsc(QT.ky)} chưa có bản quyết toán</div>
             <div class="chart-note">Bấm <b>Tạo bản nháp</b>: hệ thống lấy số liệu GPS (tồn đầu, lít đổ, lít rút, tồn cuối, km), Dibee (lít đổ, ĐGBQ), Leader (tài xế) và Data box (ĐM lý thuyết) của các xe Lương chuyến, rồi chụp lại để xuất file về sau không đổi.</div>
-            <ul class="plain-list"><li>Kế toán / Lead ATT điền <b>ĐM quyết toán</b>; Lead ATT điền <b>Duyệt mức QT</b>.</li><li>Duyệt từng lần <b>rút dầu</b>; xử lý các ngày <b>lệch đổ dầu Dibee − GPS</b> (đổ ngoài hệ thống, ghi phiếu…).</li><li>Kế toán <b>chốt kỳ</b> rồi <b>xuất Excel</b> theo mẫu tháng 10.</li></ul></div>`;
+            <ul class="plain-list"><li>Kế toán / Admin điền <b>ĐM quyết toán</b>; Admin điền <b>Duyệt mức QT</b>.</li><li>Duyệt từng lần <b>rút dầu</b>; xử lý các ngày <b>lệch đổ dầu Dibee − GPS</b> (đổ ngoài hệ thống, ghi phiếu…).</li><li>Kế toán <b>chốt kỳ</b> rồi <b>xuất Excel</b> theo mẫu tháng 10.</li></ul></div>`;
         return;
     }
     const rows = qtRows(), cfg = qtCfg(), info = d.info;
@@ -4701,7 +4726,7 @@ function qtTableHtml(rows, cfg, locked, can) {
     const km = S('km');
     return `<div class="card">
         <div class="card-head"><div><div class="section-heading">Bảng quyết toán dầu</div>
-        <div class="chart-note" style="margin-bottom:0;">Tiêu thụ = tồn đầu + đổ GPS − tồn cuối − rút được loại. Lít vượt = tiêu thụ − Duyệt mức QT × km / 100 (chưa duyệt: tạm tính theo ĐM quyết toán, rồi ĐM lý thuyết). Tiền trừ = lít vượt × ĐGBQ. ${ap ? '' : '<b>Duyệt mức QT</b> do Lead ATT điền.'}</div></div>
+        <div class="chart-note" style="margin-bottom:0;">Tiêu thụ = tồn đầu + đổ GPS − tồn cuối − rút được loại. Lít vượt = tiêu thụ − Duyệt mức QT × km / 100 (chưa duyệt: tạm tính theo ĐM quyết toán, rồi ĐM lý thuyết). Tiền trừ = lít vượt × ĐGBQ. ${ap ? '' : '<b>Duyệt mức QT</b> do Admin điền.'}</div></div>
         <div class="legend-inline"><label style="cursor:pointer;"><input type="checkbox" ${D ? 'checked' : ''} onchange="QT.detail=this.checked;qtRender()"> Hiện tồn đầu / đổ GPS / đổ Dibee / tồn cuối</label><span><span class="qt-sw qt-missing"></span>chưa duyệt</span><span><span class="qt-sw qt-warn"></span>QT ≠ duyệt</span><span><span class="qt-sw qt-dirtysw"></span>chưa lưu</span></div></div>
         <div class="table-scroll-box qt-table" style="max-height:620px;"><table>
         <thead><tr><th class="qt-stick0">#</th><th class="qt-stick1">Biển số</th><th>Tài xế</th><th class="num">Tổng km</th>${D ? '<th class="num">Tồn đầu</th><th class="num">Đổ GPS</th><th class="num">Đổ Dibee</th>' : ''}<th class="num">Dibee − GPS</th><th class="num">Rút</th>${D ? '<th class="num">Tồn cuối</th>' : ''}<th class="num">Tiêu thụ</th><th class="num">ĐM thực tế</th><th class="num">ĐM lý thuyết</th><th class="num qt-col-qt">ĐM quyết toán</th><th class="num qt-col-duyet">Duyệt mức QT</th><th class="num">Lít vượt</th><th class="num">Tiền trừ (đ)</th>${cfg.thuongApDung ? '<th class="num">Thưởng (đ)</th>' : ''}<th>Phân loại</th><th title="Vì sao áp mức quyết toán / duyệt này (ví dụ: hỗ trợ kẹt xe, xe mới sửa…)">Giải trình định mức</th><th title="Sự việc kỹ thuật của xe trong kỳ (mất tín hiệu GPS, bình dầu rỉ, sửa máy…)">Ghi chú sự cố xe</th></tr></thead>

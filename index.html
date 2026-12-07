@@ -426,6 +426,44 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
 
 .exec-sub-note { font-size: 11.5px; color: var(--muted); margin: -4px 0 4px; }
 
+/* ===== Kế toán – Quyết toán dầu ===== */
+.qt-toolbar { display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap; }
+.qt-tb-left { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+.qt-tb-right { display: flex; gap: 8px; flex-wrap: wrap; }
+.qt-tb-right .alc-btn-primary { padding: 7px 14px; font-size: 12.5px; }
+.qt-tb-right .tool-btn:disabled, .qt-tb-right .alc-btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+.qt-msg { border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; font-weight: 600; border: 1px solid transparent; }
+.qt-msg.ok { background: var(--good-bg); color: #15803D; border-color: #BBF7D0; }
+.qt-msg.err { background: var(--bad-bg); color: var(--bad); border-color: #FECACA; }
+.qt-msg.warn { background: var(--warn-bg); color: #B45309; border-color: #FDE68A; }
+.qt-table table { font-size: 12.5px; }
+.qt-table td, .qt-table th { white-space: nowrap; padding: 6px 8px; }
+.qt-table td.num, .qt-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.qt-table tfoot td { position: sticky; bottom: 0; z-index: 11; }
+.qt-sub { font-size: 11px; color: var(--muted); font-weight: 400; }
+.qt-sub.warn { color: #B45309; }
+.qt-in { font: inherit; padding: 4px 6px; border: 1px solid var(--line-2); border-radius: 5px; background: #fff; color: var(--ink); max-width: 100%; }
+td.num .qt-in { text-align: right; }
+.qt-in:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 2px rgba(10,162,232,.15); }
+.qt-in.qt-dirty { border-color: var(--brand); background: var(--brand-50); }
+.qt-bad { color: var(--bad) !important; }
+td.qt-col-qt, th.qt-col-qt { background: #F0FAF0; }
+td.qt-col-duyet, th.qt-col-duyet { background: #FFFDE7; }
+td.qt-missing { box-shadow: inset 0 0 0 2px #FCD34D; }
+td.qt-warn { box-shadow: inset 0 0 0 2px #F59E0B; background: var(--warn-bg); }
+.qt-sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 5px; }
+.qt-sw.qt-missing { box-shadow: inset 0 0 0 2px #FCD34D; }
+.qt-sw.qt-warn { box-shadow: inset 0 0 0 2px #F59E0B; background: var(--warn-bg); }
+.qt-sw.qt-dirtysw { border: 1px solid var(--brand); background: var(--brand-50); }
+details.card > summary { list-style: none; }
+details.card > summary::-webkit-details-marker { display: none; }
+details.card > summary::before { content: "▸ "; color: var(--muted); }
+details.card[open] > summary::before { content: "▾ "; }
+.qt-table .qt-stick0 { position: sticky; left: 0; z-index: 13; background: #fff; min-width: 34px; }
+.qt-table .qt-stick1 { position: sticky; left: 34px; z-index: 13; background: #fff; box-shadow: 1px 0 0 var(--line); }
+.qt-table th.qt-stick0, .qt-table th.qt-stick1 { background: #F8FAFC; z-index: 14; }
+.qt-table tfoot .qt-stick0, .qt-table tfoot .qt-stick1 { background: var(--brand-50); z-index: 14; }
+
     </style>
 </head>
 <body>
@@ -491,12 +529,20 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
                     <div class="sub-nav-item" onclick="switchTab('norm', this)">Định mức &amp; hao phí</div>
                 </div>
             </div>
+            <div class="acc-group open" id="acc-ketoan" style="display:none;">
+                <div class="acc-header" onclick="document.getElementById('acc-ketoan').classList.toggle('open')">
+                    <span>Kế toán</span><span class="acc-chevron">▾</span>
+                </div>
+                <div class="acc-body">
+                    <div class="sub-nav-item" onclick="switchTab('ketoan_qt', this)">Quyết toán dầu</div>
+                    <div class="sub-nav-item" onclick="switchTab('cost_salary', this)">Lương tài xế</div>
+                </div>
+            </div>
             <div class="acc-group open" id="acc-cost">
                 <div class="acc-header" onclick="document.getElementById('acc-cost').classList.toggle('open')">
                     <span>Chi phí vận hành</span><span class="acc-chevron">▾</span>
                 </div>
                 <div class="acc-body">
-                    <div class="sub-nav-item" onclick="switchTab('cost_salary', this)">Lương tài xế</div>
                     <div class="sub-nav-item" onclick="switchTab('fuel_price', this)">Giá dầu thị trường</div>
                     <div class="sub-nav-item" onclick="switchTab('cost_calc', this)">Tính cost vận chuyển</div>
                 </div>
@@ -860,6 +906,8 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
             </div>
         </div>
 
+        <div id="ketoan-content-wrapper" style="display:none;"><div id="qtRoot"></div></div>
+
         <div id="cost-content-wrapper" style="display:none;">
             <div id="panelSalary" class="cost-panel">
                 <div class="card placeholder-card">
@@ -959,7 +1007,7 @@ html.embed-mode .exec-toolbar { box-shadow: none; }
                     <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Tài khoản (ID) *</label><input id="new-user-id" type="text" placeholder="Nhập ID mới"></div>
                     <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Mật khẩu *</label><input id="new-user-pw" type="password" placeholder="Tối thiểu 8 ký tự" autocomplete="new-password"></div>
                     <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Họ tên / bộ phận</label><input id="new-user-name" type="text" placeholder="Nhập tên hoặc bộ phận"></div>
-                    <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Quyền hạn</label><select id="new-user-role"><option value="Viewer">Người xem (Viewer)</option><option value="Admin">Quản trị viên (Admin)</option></select></div>
+                    <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Quyền hạn</label><select id="new-user-role"><option value="Viewer">Người xem (Viewer)</option><option value="KeToan">Kế toán</option><option value="Leader">Leader – trưởng đội (duyệt quyết toán dầu)</option><option value="Admin">Quản trị viên (Admin)</option></select></div>
                     <button class="alc-btn-primary" onclick="addAlcUser()">Tạo tài khoản</button>
                 </div>
             </div>
@@ -1307,7 +1355,8 @@ const TAB_META = {
     year_overview: ["Nhiên liệu · Xe lương chuyến", "Tổng quan theo tháng", "Quãng đường, tiêu thụ và suất tiêu hao nhiên liệu theo kỳ lương."],
     week_overview: ["Nhiên liệu · Xe lương chuyến", "Tổng quan theo tuần", "Quãng đường, tiêu thụ và suất tiêu hao nhiên liệu theo tuần."],
     reconcile: ["Nhiên liệu · Xe lương chuyến", "Đối soát đổ dầu", "Đối chiếu từng lần đổ dầu thanh toán qua Dibee với lượng dầu cảm biến GPS ghi nhận vào bình, theo từng xe từng ngày."],
-    cost_salary: ["Chi phí vận hành", "Lương tài xế", "Tạm tính thu nhập tài xế theo chính sách lương và dữ liệu lệnh Leader (đang chuẩn bị)."],
+    ketoan_qt: ["Kế toán", "Quyết toán dầu", "Quyết toán dầu hằng kỳ cho xe Lương chuyến: số liệu GPS / Dibee / Leader tự điền, Kế toán và Leader điền định mức quyết toán, Leader duyệt, Kế toán chốt kỳ và xuất Excel theo mẫu."],
+    cost_salary: ["Kế toán", "Lương tài xế", "Tạm tính thu nhập tài xế theo chính sách lương và dữ liệu lệnh Leader (đang chuẩn bị)."],
     fuel_price: ["Chi phí vận hành", "Giá dầu thị trường", "Giá DO 0,05S theo giá chuẩn Petrolimex vùng 1, đối chiếu giá trần Bộ Công Thương, các nhà bán lẻ và giá ALC thực trả tại trạm (Dibee)."],
     cost_calc: ["Chi phí vận hành", "Tính cost vận chuyển", "Ước tính chi phí một chuyến: dầu, lương, BOT, hao mòn và chi phí khác (đang chuẩn bị)."],
     norm: ["Nhiên liệu · Xe lương chuyến", "Định mức & hao phí", "Lượng dầu tiêu thụ vượt định mức (phần trên ĐM + 2 L/100km, tính theo ngày, đã bù kẹt xe) và chi phí quy đổi theo giá dầu bình quân của kỳ."],
@@ -1760,7 +1809,7 @@ async function handleAlcLogout() {
 
 function applyUserPermissions(user) {
     if (!user?.id) return;
-    document.getElementById("sb-user-id").innerText = `${user.id} · ${user.role || 'Viewer'}`;
+    document.getElementById("sb-user-id").innerText = `${user.id} · ${QT_ROLE_LABEL[user.role] || user.role || 'Viewer'}`;
     document.getElementById("sb-user-role").innerText = user.name || "ALC Member";
     const lo = document.getElementById("btnExecLogout");
     if (lo) { lo.innerText = `Đăng xuất (${user.id})`; lo.title = `${user.name || user.id} · bấm để đăng xuất`; }
@@ -1769,6 +1818,8 @@ function applyUserPermissions(user) {
     document.getElementById("nav-admin-item").style.display = "block";
     document.getElementById("nav-admin-label").innerText = isAdmin ? "Quản lý tài khoản" : "Đổi mật khẩu";
     document.getElementById("nav-import-label").style.display = isAdmin && !OFFLINE_INITIAL_PAYLOAD ? "block" : "none";
+    const kt = document.getElementById("acc-ketoan");
+    if (kt) kt.style.display = qtCanSee(user.role) && !OFFLINE_INITIAL_PAYLOAD ? "block" : "none";
     renderUserTable();
 }
 
@@ -1790,7 +1841,7 @@ function renderUserTable() {
             <td class="txt-muted">${i + 1}</td>
             <td class="plate">${escapeHtml(u.id)}${isMe ? ' <span class="badge bg-gray">Bạn</span>' : ''}</td>
             <td>${escapeHtml(u.name || '–')}</td>
-            <td><span class="badge ${u.role === 'Admin' ? 'bg-blue' : 'bg-gray'}">${escapeHtml(u.role)}</span></td>
+            <td><span class="badge ${u.role === 'Admin' ? 'bg-blue' : u.role === 'KeToan' || u.role === 'Leader' ? 'bg-green' : 'bg-gray'}">${escapeHtml(QT_ROLE_LABEL[u.role] || u.role)}</span></td>
             <td style="text-align:right; white-space:nowrap;">
                 <button class="tool-btn" data-id="${escapeHtml(u.id)}" onclick="openChangePasswordBox(this.dataset.id)">Đổi mật khẩu</button>
                 ${isRoot || isMe ? '<span class="txt-muted" style="font-size:12px; padding:0 6px;">' + (isRoot ? 'Gốc' : '') + '</span>' : `<button class="tool-btn" style="color:#DC2626;" data-id="${escapeHtml(u.id)}" onclick="deleteAlcUser(this.dataset.id)">Xóa</button>`}
@@ -2242,6 +2293,14 @@ function switchTabImpl(tabName, el) {
     document.getElementById('pageDesc').innerText = desc;
 
     document.getElementById('check-content-wrapper').style.display = tabName === 'data_check' ? 'block' : 'none';
+    document.getElementById('ketoan-content-wrapper').style.display = tabName === 'ketoan_qt' ? 'block' : 'none';
+    if (tabName === 'ketoan_qt') {
+        ['report-content-wrapper', 'admin-content-wrapper', 'import-content-wrapper', 'cost-content-wrapper', 'exec-content-wrapper'].forEach(id => { document.getElementById(id).style.display = 'none'; });
+        document.body.classList.remove('on-exec');
+        if (EXEC_PRESENT) toggleExecPresent(false);
+        openQuyetToan();
+        return;
+    }
     document.getElementById('exec-content-wrapper').style.display = tabName === 'exec_report' ? 'block' : 'none';
     document.body.classList.toggle('on-exec', tabName === 'exec_report');
     if (tabName !== 'exec_report' && EXEC_PRESENT) toggleExecPresent(false);
@@ -4396,6 +4455,635 @@ function renderExecMonthCompare(RC, curKy, cutDate, opt) {
     const cur0 = Math.round(same[curKy]), prevK0 = list[list.length - 2];
     return { list, same, tot, n, full, curVal: cur0, prevK: prevK0, lbl };
 }
+
+// =====================================================================
+//  MỤC KẾ TOÁN – QUYẾT TOÁN DẦU (trang web)
+//  Máy chủ: apps-script/KeToan.gs (action qt_*). Dữ liệu: Google Sheet "ATT-Kế toán".
+//  Xuất Excel theo mẫu "Báo cáo tiêu hao nhiên liệu T10-26" (trình duyệt tự tạo file .xlsx, không cần thư viện ngoài).
+// =====================================================================
+const QT_RUT = { PENDING: 'Chưa duyệt', KEEP: 'Tính vào tiêu thụ', EXCLUDE: 'Loại khỏi tiêu thụ' };
+const QT_ROLE_LABEL = { Admin: 'Quản trị viên', Viewer: 'Người xem', KeToan: 'Kế toán', Leader: 'Leader (trưởng đội)' };
+const QT_KT_ROLES = ['Admin', 'KeToan', 'Leader'];
+let QT = { ky: '', data: null, list: null, pending: {}, rutPending: {}, busy: false, detail: false };
+
+// ---------- định dạng ----------
+const qtNum = v => { if (v === null || v === undefined || v === '') return null; if (typeof v === 'number') return isFinite(v) ? v : null; const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : null; };
+const qtR = (v, d = 2) => (v === null || !isFinite(v)) ? null : Math.round(v * 10 ** d) / 10 ** d;
+const qtF = (v, d = 0) => { const n = qtNum(v); return n === null ? '–' : n.toLocaleString('vi-VN', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+const qtEsc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const qtDmy = iso => { const m = String(iso || '').match(/^(\d{4})-(\d{2})-(\d{2})/); return m ? `${m[3]}/${m[2]}/${m[1]}` : String(iso || ''); };
+const qtCfg = () => {
+    const c = (QT.data && QT.data.config) || {};
+    const g = (k, d) => (c[k] !== undefined && c[k] !== '') ? c[k] : d;
+    return { thuongApDung: String(g('THUONG_AP_DUNG', 'FALSE')).toUpperCase() === 'TRUE', thuongTyLe: qtNum(g('THUONG_TY_LE', 50)) || 0, thuongToiDa: qtNum(g('THUONG_TOI_DA', 0)) || 0, lechQT: qtNum(g('CANH_BAO_LECH_QT', 0.3)) || 0 };
+};
+
+/** Cùng công thức với ktDerive_ trong KeToan.gs (xem trước khi lưu). */
+function qtDerive(row, dgbq, cfg) {
+    const km = qtNum(row.km) || 0;
+    const tieuThu = (qtNum(row.tieuThuGoc) || 0) - (qtNum(row.rutLoai) || 0);
+    row.tieuThu = qtR(tieuThu);
+    row.dmTT = km > 0 ? qtR(tieuThu / km * 100) : null;
+    const duyet = qtNum(row.duyet), dmQT = qtNum(row.dmQT), dmLT = qtNum(row.dmLT);
+    const base = duyet !== null ? duyet : (dmQT !== null ? dmQT : dmLT);
+    row.tamTinh = duyet === null ? 'x' : '';
+    if (km > 0 && base !== null) { const allow = base * km / 100; row.litVuot = qtR(Math.max(0, tieuThu - allow)); row.litTK = duyet !== null ? qtR(Math.max(0, allow - tieuThu)) : 0; }
+    else { row.litVuot = 0; row.litTK = 0; }
+    row.tien = Math.round((row.litVuot || 0) * (dgbq || 0));
+    let th = (row.litTK || 0) * (dgbq || 0) * (cfg.thuongTyLe || 0) / 100;
+    if (cfg.thuongToiDa > 0) th = Math.min(th, cfg.thuongToiDa);
+    row.thuong = cfg.thuongApDung ? Math.round(th) : 0;
+    return row;
+}
+
+// ---------- mở trang ----------
+function qtCanSee(role) { return QT_KT_ROLES.indexOf(role) >= 0; }
+
+async function openQuyetToan() {
+    const root = document.getElementById('qtRoot');
+    if (!root) return;
+    const role = (typeof CURRENT_SESSION_AUTH !== 'undefined' && CURRENT_SESSION_AUTH && CURRENT_SESSION_AUTH.role) || '';
+    if (!qtCanSee(role)) { root.innerHTML = `<div class="card placeholder-card"><div class="section-heading">Không có quyền</div><div class="chart-note">Mục Kế toán dành cho tài khoản Kế toán, Leader và Admin.</div></div>`; return; }
+    if (!QT.list) {
+        root.innerHTML = `<div class="card"><div class="chart-note" style="margin:0;">Đang tải danh sách kỳ…</div></div>`;
+        const res = await callApi('qt_list');
+        if (!res || !res.ok) { root.innerHTML = `<div class="card msg-err-box">${qtEsc((res && res.message) || 'Không tải được danh sách kỳ.')}</div>`; return; }
+        QT.list = res;
+        const kys = qtKyOptions();
+        if (!QT.ky) QT.ky = (res.kys.find(k => k.status !== 'Đã chốt') || {}).ky || kys[1] || kys[0];
+    }
+    await qtLoad(QT.ky);
+}
+
+function qtKyOptions() {
+    const set = new Set([...(QT.list.suggest || []), ...(QT.list.kys || []).map(k => k.ky)]);
+    const key = k => { const [m, y] = k.split('/'); return y + m; };
+    return [...set].sort((a, b) => key(b).localeCompare(key(a)));
+}
+
+async function qtLoad(ky) {
+    if (Object.keys(QT.pending).length && !confirm('Có thay đổi chưa lưu. Bỏ các thay đổi đó?')) { qtRender(); return; }
+    QT.ky = ky; QT.pending = {}; QT.rutPending = {};
+    qtRender(true);
+    const res = await callApi('qt_get', { ky });
+    QT.data = res && res.ok ? res : { ok: false, message: (res && res.message) || 'Lỗi tải dữ liệu.' };
+    qtRender();
+}
+
+function qtMsg(res, okText) {
+    const box = document.getElementById('qtMsg');
+    if (!box) return;
+    box.style.display = 'block';
+    box.className = 'qt-msg ' + (res && res.ok ? 'ok' : 'err');
+    box.textContent = (res && res.message) || (res && res.ok ? (okText || 'Đã lưu.') : 'Có lỗi xảy ra.');
+}
+
+async function qtRun(action, extra, confirmText) {
+    if (QT.busy) return;
+    if (confirmText && !confirm(confirmText)) return;
+    QT.busy = true; qtRender();
+    let res;
+    try { res = await callApi(action, Object.assign({ ky: QT.ky }, extra || {})); }
+    catch (e) { res = { ok: false, message: e.message }; }
+    QT.busy = false;
+    if (res && res.ok && res.rows !== undefined) { QT.data = res; QT.pending = {}; QT.rutPending = {}; }
+    if (res && res.ok && action !== 'qt_config_save') { const k = (QT.list.kys || []).find(x => x.ky === QT.ky); const st = res.info ? res.info.status : ''; if (k) k.status = st; else QT.list.kys.push({ ky: QT.ky, status: st }); }
+    if (res && res.ok && action === 'qt_config_save') QT.data.config = res.config;
+    qtRender();
+    qtMsg(res);
+    return res;
+}
+
+// ---------- hiển thị ----------
+function qtRows() {
+    const d = QT.data, cfg = qtCfg(), dg = qtNum(d.info && d.info.dgbq) || 0;
+    return (d.rows || []).map(r0 => {
+        const r = Object.assign({}, r0);
+        Object.keys(QT.pending).forEach(k => { const [key, f] = k.split('§'); if (key === r.key) r[f] = QT.pending[k]; });
+        return qtDerive(r, dg, cfg);
+    });
+}
+
+function qtRender(loading) {
+    const root = document.getElementById('qtRoot');
+    if (!root || !QT.list) return;
+    const d = QT.data, can = (QT.list && QT.list.can) || {};
+    const locked = d && d.info && d.info.status === 'Đã chốt';
+    const exists = d && d.exists;
+    const opts = qtKyOptions().map(k => { const s = (QT.list.kys.find(x => x.ky === k) || {}).status; return `<option value="${k}" ${k === QT.ky ? 'selected' : ''}>Kỳ ${k}${s ? ' · ' + s : ' · chưa tạo'}</option>`; }).join('');
+    const nPend = Object.keys(QT.pending).length, nRut = Object.keys(QT.rutPending).length;
+    const per = d && d.period ? `${qtDmy(d.period.from)} → ${qtDmy(d.period.to)}` : '';
+    const stBadge = !exists ? '<span class="badge bg-gray">Chưa tạo</span>' : locked ? `<span class="badge bg-green">Đã chốt · ${qtEsc(d.info.lockedBy)} · ${qtEsc(d.info.lockedAt)}</span>` : `<span class="badge bg-amber">Bản nháp · cập nhật ${qtEsc(d.info.updated)} (${qtEsc(d.info.updatedBy)})</span>`;
+    const dis = QT.busy || loading ? 'disabled' : '';
+    let html = `<div class="card qt-toolbar">
+        <div class="qt-tb-left">
+            <div class="filter-group" style="min-width:200px;"><label>Kỳ lương</label><select onchange="qtLoad(this.value)" ${dis}>${opts}</select></div>
+            <div><div class="txt-muted" style="font-size:11px;font-weight:600;">Khoảng ngày</div><div style="font-weight:600;">${per}</div></div>
+            <div>${stBadge}</div>
+        </div>
+        <div class="qt-tb-right">
+            ${can.edit && !locked ? `<button class="tool-btn" ${dis} onclick="qtRun('qt_generate', null, ${exists ? "'Tính lại số liệu từ GPS / Dibee / Leader? ĐM quyết toán, duyệt, ghi chú và quyết định rút dầu đã nhập được giữ nguyên.'" : 'null'})">${exists ? 'Tính lại từ dữ liệu' : 'Tạo bản nháp'}</button>` : ''}
+            ${exists && !locked && can.edit ? `<button class="alc-btn-primary" ${dis || (!nPend ? 'disabled' : '')} onclick="qtSave()">Lưu thay đổi${nPend ? ` (${nPend})` : ''}</button>` : ''}
+            ${exists && !locked && can.lock ? `<button class="tool-btn" ${dis} onclick="qtLock()">Chốt kỳ</button>` : ''}
+            ${exists && locked && can.unlock ? `<button class="tool-btn" ${dis} onclick="qtUnlock()">Mở khoá</button>` : ''}
+            ${exists ? `<button class="tool-btn" ${dis} onclick="qtExport()">Xuất Excel</button>` : ''}
+        </div>
+    </div>
+    <div id="qtMsg" class="qt-msg" style="display:none;"></div>`;
+    if (loading || !d) { root.innerHTML = html + `<div class="card"><div class="chart-note" style="margin:0;">Đang tải kỳ ${qtEsc(QT.ky)}…</div></div>`; return; }
+    if (!d.ok) { root.innerHTML = html + `<div class="card"><div class="qt-msg err" style="display:block;">${qtEsc(d.message)}</div></div>`; return; }
+    if (!exists) {
+        root.innerHTML = html + `<div class="card placeholder-card"><div class="section-heading">Kỳ ${qtEsc(QT.ky)} chưa có bản quyết toán</div>
+            <div class="chart-note">Bấm <b>Tạo bản nháp</b>: hệ thống lấy số liệu GPS (tồn đầu, lít đổ, lít rút, tồn cuối, km), Dibee (lít đổ, ĐGBQ), Leader (tài xế, km tuyến H) và Data box (ĐM lý thuyết) của các xe Lương chuyến, rồi chụp lại để xuất file về sau không đổi.</div>
+            <ul class="plain-list"><li>Kế toán / Leader điền <b>ĐM quyết toán</b>; Leader điền <b>Duyệt mức QT</b>.</li><li>Duyệt từng lần <b>rút dầu</b>: tính vào tiêu thụ hay loại khỏi tiêu thụ.</li><li>Kế toán <b>chốt kỳ</b> rồi <b>xuất Excel</b> theo mẫu tháng 10.</li></ul></div>`;
+        return;
+    }
+    const rows = qtRows(), cfg = qtCfg(), info = d.info;
+    const tot = k => rows.reduce((s, r) => s + (qtNum(r[k]) || 0), 0);
+    const noDuyet = rows.filter(r => qtNum(r.duyet) === null).length;
+    const rutPend = (d.rut || []).filter(x => (QT.rutPending[x.id] ? QT.rutPending[x.id].quyetDinh : x.quyetDinh) === QT_RUT.PENDING).length;
+    const totKm = tot('km');
+    html += `<div class="kpi-grid cols-4">
+        <div class="kpi-card"><div class="kpi-title">Đơn giá bình quân (ĐGBQ)</div><div class="kpi-val">${qtF(info.dgbq)}<small>đ/L</small></div><div class="kpi-sub">${qtF(info.dibeeTien)} đ / ${qtF(info.dibeeLit)} L · ${qtF(info.dibeeGd)} giao dịch Dibee mọi xe${qtNum(info.dibeeTrung) ? ` · đã bỏ ${qtF(info.dibeeTrung)} trùng` : ''}</div></div>
+        <div class="kpi-card ${tot('tien') > 0 ? 'st-bad' : ''}"><div class="kpi-title">Tổng số tiền trừ</div><div class="kpi-val">${qtF(tot('tien'))}<small>đ</small></div><div class="kpi-sub">${qtF(tot('litVuot'), 1)} L vượt mức · ${rows.filter(r => r.tien > 0).length} dòng bị trừ${noDuyet ? ` · <b>${noDuyet} dòng tạm tính</b>` : ''}</div></div>
+        <div class="kpi-card ${noDuyet ? 'st-warn' : 'st-good'}"><div class="kpi-title">Dòng chưa có Duyệt mức QT</div><div class="kpi-val">${noDuyet}<small>/ ${rows.length}</small></div><div class="kpi-sub">${info.soXe} xe · ĐM thực tế cả đội ${qtF(totKm ? tot('tieuThu') / totKm * 100 : 0, 2)} L/100km</div></div>
+        <div class="kpi-card ${rutPend ? 'st-warn' : 'st-good'}"><div class="kpi-title">Lần rút dầu chưa duyệt</div><div class="kpi-val">${rutPend}<small>/ ${(d.rut || []).length}</small></div><div class="kpi-sub">${qtF(tot('rut'), 1)} L rút (GPS) · ${qtF(tot('rutLoai'), 1)} L loại khỏi tiêu thụ</div></div>
+    </div>`;
+    if (info.thieuGps) html += `<div class="qt-msg warn" style="display:block;">Xe Lương chuyến không có số liệu GPS trong kỳ: ${qtEsc(info.thieuGps)}.</div>`;
+    html += qtTableHtml(rows, cfg, locked, can) + qtRutHtml(d.rut || [], locked, can) + qtLogHtml(d.log || []) + (can.config ? qtConfigHtml(d.config || {}) : '');
+    root.innerHTML = html;
+}
+
+function qtTableHtml(rows, cfg, locked, can) {
+    const ed = can.edit && !locked, ap = can.approve && !locked;
+    const pl = (QT.data.phanLoai || []);
+    const pend = (key, f) => QT.pending[key + '§' + f] !== undefined ? ' qt-dirty' : '';
+    const inp = (r, f, w, enabled, type) => enabled
+        ? `<input class="qt-in${pend(r.key, f)}" style="width:${w}px" ${type === 'num' ? 'inputmode="decimal"' : ''} value="${qtEsc(r[f] === null || r[f] === undefined ? '' : r[f])}" data-key="${qtEsc(r.key)}" data-f="${f}" onchange="qtEdit(this)">`
+        : `<span>${type === 'num' ? qtF(r[f], 2) : qtEsc(r[f] || '')}</span>`;
+    const D = QT.detail;
+    const body = rows.map(r => {
+        const gap = (qtNum(r.doDibee) || 0) - (qtNum(r.doGps) || 0);
+        const gapBad = Math.abs(gap) > Math.max(5, 0.03 * (qtNum(r.doGps) || 0));
+        const qt = qtNum(r.dmQT), du = qtNum(r.duyet);
+        const lech = qt !== null && du !== null && Math.abs(qt - du) > cfg.lechQT;
+        const over = qtNum(r.dmTT) !== null && qtNum(r.dmLT) !== null && r.dmTT > r.dmLT;
+        const drvNote = r.driverLeader && r.driver !== r.driverLeader ? ` title="Theo Leader: ${qtEsc(r.driverLeader)}"` : '';
+        return `<tr>
+            <td class="txt-muted qt-stick0">${r.stt}</td>
+            <td class="plate qt-stick1">${qtEsc(r.plate)}<div class="qt-sub">${qtEsc(r.dongXe)}${Number(r.segs) > 1 || r.from !== QT.data.period.from || r.to !== QT.data.period.to ? ` · ${qtDmy(r.from).slice(0, 5)}→${qtDmy(r.to).slice(0, 5)}` : ''}</div></td>
+            <td${drvNote}>${inp(r, 'driver', 135, ed)}</td>
+            <td class="num">${qtF(r.km)}</td>
+            <td class="num">${qtF(r.kmH)}${Number(r.kmHThieu) ? `<div class="qt-sub warn" title="Lệnh tuyến H chưa có km (cột QĐ chuẩn KT)">${r.kmHThieu} lệnh thiếu km</div>` : ''}</td>
+            ${D ? `<td class="num">${qtF(r.dau, 1)}</td><td class="num">${qtF(r.doGps, 1)}</td><td class="num">${qtF(r.doDibee, 1)}</td>` : ''}
+            <td class="num ${gapBad ? 'qt-bad' : 'txt-muted'}" title="Đổ Dibee ${qtF(r.doDibee, 1)} L − đổ GPS ${qtF(r.doGps, 1)} L">${qtF(gap, 1)}</td>
+            <td class="num">${qtF(r.rut, 1)}${qtNum(r.rutLoai) ? `<div class="qt-sub">loại ${qtF(r.rutLoai, 1)}</div>` : ''}</td>
+            ${D ? `<td class="num">${qtF(r.ton, 1)}</td>` : ''}
+            <td class="num strong">${qtF(r.tieuThu, 1)}</td>
+            <td class="num strong ${over ? 'qt-bad' : ''}">${qtF(r.dmTT, 2)}</td>
+            <td class="num">${qtF(r.dmLT, 2)}</td>
+            <td class="num qt-col-qt">${inp(r, 'dmQT', 62, ed, 'num')}</td>
+            <td class="num qt-col-duyet ${du === null ? 'qt-missing' : ''} ${lech ? 'qt-warn' : ''}" ${lech ? 'title="ĐM quyết toán và Duyệt mức QT lệch nhau"' : ''}>${inp(r, 'duyet', 62, ap, 'num')}</td>
+            <td class="num">${qtF(r.litVuot, 1)}</td>
+            <td class="num strong ${r.tien > 0 ? 'qt-bad' : ''}">${qtF(r.tien)}${r.tamTinh && r.tien ? '<div class="qt-sub">tạm tính</div>' : ''}</td>
+            ${cfg.thuongApDung ? `<td class="num">${qtF(r.thuong)}</td>` : ''}
+            <td>${ed ? `<select class="qt-in${pend(r.key, 'phanLoai')}" data-key="${qtEsc(r.key)}" data-f="phanLoai" onchange="qtEdit(this)"><option value=""></option>${pl.concat(r.phanLoai && pl.indexOf(r.phanLoai) < 0 ? [r.phanLoai] : []).map(p => `<option ${p === r.phanLoai ? 'selected' : ''}>${qtEsc(p)}</option>`).join('')}</select>` : qtEsc(r.phanLoai || '')}</td>
+            <td>${inp(r, 'note', 180, ed)}</td>
+            <td>${inp(r, 'ghiChu', 160, ed)}</td>
+        </tr>`;
+    }).join('');
+    const S = k => rows.reduce((s, r) => s + (qtNum(r[k]) || 0), 0);
+    const km = S('km');
+    return `<div class="card">
+        <div class="card-head"><div><div class="section-heading">Bảng quyết toán dầu</div>
+        <div class="chart-note" style="margin-bottom:0;">Tiêu thụ = tồn đầu + đổ GPS − tồn cuối − rút được loại. Lít vượt = tiêu thụ − Duyệt mức QT × km / 100 (chưa duyệt: tạm tính theo ĐM quyết toán, rồi ĐM lý thuyết). Tiền trừ = lít vượt × ĐGBQ. ${ap ? '' : '<b>Duyệt mức QT</b> do Leader điền.'}</div></div>
+        <div class="legend-inline"><label style="cursor:pointer;"><input type="checkbox" ${D ? 'checked' : ''} onchange="QT.detail=this.checked;qtRender()"> Hiện tồn đầu / đổ GPS / đổ Dibee / tồn cuối</label><span><span class="qt-sw qt-missing"></span>chưa duyệt</span><span><span class="qt-sw qt-warn"></span>QT ≠ duyệt</span><span><span class="qt-sw qt-dirtysw"></span>chưa lưu</span></div></div>
+        <div class="table-scroll-box qt-table" style="max-height:620px;"><table>
+        <thead><tr><th class="qt-stick0">#</th><th class="qt-stick1">Biển số</th><th>Tài xế</th><th class="num">Tổng km</th><th class="num">Km tuyến H</th>${D ? '<th class="num">Tồn đầu</th><th class="num">Đổ GPS</th><th class="num">Đổ Dibee</th>' : ''}<th class="num">Dibee − GPS</th><th class="num">Rút</th>${D ? '<th class="num">Tồn cuối</th>' : ''}<th class="num">Tiêu thụ</th><th class="num">ĐM thực tế</th><th class="num">ĐM lý thuyết</th><th class="num qt-col-qt">ĐM quyết toán</th><th class="num qt-col-duyet">Duyệt mức QT</th><th class="num">Lít vượt</th><th class="num">Tiền trừ (đ)</th>${cfg.thuongApDung ? '<th class="num">Thưởng (đ)</th>' : ''}<th>Phân loại</th><th>Note</th><th>Ghi chú</th></tr></thead>
+        <tbody>${body}</tbody>
+        <tfoot><tr class="cont-row"><td class="qt-stick0"></td><td class="qt-stick1">Tổng</td><td>${rows.length} dòng</td><td class="num">${qtF(km)}</td><td class="num">${qtF(S('kmH'))}</td>${D ? `<td class="num">${qtF(S('dau'), 1)}</td><td class="num">${qtF(S('doGps'), 1)}</td><td class="num">${qtF(S('doDibee'), 1)}</td>` : ''}<td class="num">${qtF(S('doDibee') - S('doGps'), 1)}</td><td class="num">${qtF(S('rut'), 1)}</td>${D ? `<td class="num">${qtF(S('ton'), 1)}</td>` : ''}<td class="num">${qtF(S('tieuThu'), 1)}</td><td class="num">${qtF(km ? S('tieuThu') / km * 100 : 0, 2)}</td><td></td><td></td><td></td><td class="num">${qtF(S('litVuot'), 1)}</td><td class="num">${qtF(S('tien'))}</td>${cfg.thuongApDung ? `<td class="num">${qtF(S('thuong'))}</td>` : ''}<td colspan="3"></td></tr></tfoot>
+        </table></div></div>`;
+}
+
+function qtRutHtml(rut, locked, can) {
+    if (!rut.length) return `<div class="card"><div class="section-heading">Duyệt rút dầu</div><div class="chart-note" style="margin:0;">Kỳ này GPS không ghi nhận lần rút dầu nào của các xe quyết toán.</div></div>`;
+    const ed = can.edit && !locked;
+    const n = Object.keys(QT.rutPending).length;
+    const rowsH = rut.map(x0 => {
+        const x = Object.assign({}, x0, QT.rutPending[x0.id] || {});
+        const dirty = QT.rutPending[x0.id] ? ' qt-dirty' : '';
+        return `<tr><td>${qtDmy(x.date)}</td><td class="plate">${qtEsc(x.plate)}</td><td>${qtEsc(x.driver)}</td><td class="num strong">${qtF(x.lit, 1)}</td>
+        <td class="${x.quyetDinh === QT_RUT.PENDING ? 'qt-missing' : ''}">${ed ? `<select class="qt-in${dirty}" data-id="${qtEsc(x.id)}" data-f="quyetDinh" onchange="qtRutEdit(this)">${[QT_RUT.PENDING, QT_RUT.KEEP, QT_RUT.EXCLUDE].map(v => `<option ${v === x.quyetDinh ? 'selected' : ''}>${v}</option>`).join('')}</select>` : qtEsc(x.quyetDinh)}</td>
+        <td>${ed ? `<input class="qt-in${dirty}" style="width:260px" placeholder="${x.quyetDinh === QT_RUT.EXCLUDE ? 'Bắt buộc: lý do loại' : 'Lý do / ghi chú'}" value="${qtEsc(x.lyDo)}" data-id="${qtEsc(x.id)}" data-f="lyDo" onchange="qtRutEdit(this)">` : qtEsc(x.lyDo)}</td>
+        <td class="txt-muted">${qtEsc(x.by || '')}${x.at ? ' · ' + qtEsc(x.at) : ''}</td></tr>`;
+    }).join('');
+    return `<div class="card"><div class="card-head"><div><div class="section-heading">Duyệt rút dầu (${rut.length} lần)</div>
+        <div class="chart-note" style="margin-bottom:0;"><b>Tính vào tiêu thụ</b>: tài xế chịu lượng dầu rút (như cách tính cũ). <b>Loại khỏi tiêu thụ</b>: không tính cho tài xế (rút ra đổ lại, chuyển xe khác, sửa bình…) – bắt buộc ghi lý do. Chốt kỳ cần duyệt hết.</div></div>
+        ${ed ? `<button class="alc-btn-primary" ${n && !QT.busy ? '' : 'disabled'} onclick="qtRutSave()">Lưu quyết định${n ? ` (${n})` : ''}</button>` : ''}</div>
+        <div class="table-scroll-box" style="max-height:340px;"><table><thead><tr><th>Ngày</th><th>Biển số</th><th>Tài xế</th><th class="num">Lít rút</th><th>Quyết định</th><th>Lý do</th><th>Người duyệt</th></tr></thead><tbody>${rowsH}</tbody></table></div></div>`;
+}
+
+function qtLogHtml(log) {
+    return `<details class="card qt-log"><summary class="section-heading" style="cursor:pointer;">Nhật ký thay đổi (${log.length})</summary>
+        <div class="table-scroll-box" style="max-height:300px;margin-top:10px;"><table><thead><tr><th>Thời điểm</th><th>Người</th><th>Đối tượng</th><th>Trường</th><th>Cũ</th><th>Mới</th><th>Lý do</th></tr></thead>
+        <tbody>${log.map(l => `<tr><td class="txt-muted" style="white-space:nowrap;">${qtEsc(l.at)}</td><td>${qtEsc(l.by)} <span class="txt-muted">${qtEsc(QT_ROLE_LABEL[l.role] || l.role)}</span></td><td>${qtEsc(l.obj)}</td><td>${qtEsc(l.field)}</td><td class="txt-muted">${qtEsc(l.oldV)}</td><td class="strong">${qtEsc(l.newV)}</td><td>${qtEsc(l.reason)}</td></tr>`).join('') || '<tr><td colspan="7" class="txt-muted">Chưa có thay đổi.</td></tr>'}</tbody></table></div></details>`;
+}
+
+function qtConfigHtml(c) {
+    const f = (k, label, hint, type) => `<div class="filter-group"><label>${label}</label>${type === 'bool' ? `<select id="qtCfg_${k}"><option value="FALSE" ${String(c[k]).toUpperCase() !== 'TRUE' ? 'selected' : ''}>Tắt</option><option value="TRUE" ${String(c[k]).toUpperCase() === 'TRUE' ? 'selected' : ''}>Bật</option></select>` : `<input id="qtCfg_${k}" value="${qtEsc(c[k])}">`}<div class="qt-sub">${hint}</div></div>`;
+    return `<details class="card"><summary class="section-heading" style="cursor:pointer;">Cấu hình (Admin) – cơ chế thưởng dựng sẵn, chưa áp dụng</summary>
+        <div class="filter-grid" style="margin-top:12px;">
+            ${f('THUONG_AP_DUNG', 'Áp dụng thưởng', 'Chủ ATT chốt 07/12/2026: chỉ trừ, chưa thưởng', 'bool')}
+            ${f('THUONG_TY_LE', 'Tỷ lệ thưởng (%)', '% giá trị lít tiết kiệm (dưới mức duyệt) × ĐGBQ')}
+            ${f('THUONG_TOI_DA', 'Thưởng tối đa (đ/dòng)', '0 = không giới hạn')}
+            ${f('TACH_TAI_XE_MIN_NGAY', 'Tách tài xế từ (ngày)', 'Áp dụng khi Tính lại')}
+            ${f('CANH_BAO_LECH_QT', 'Cảnh báo QT ≠ duyệt (L/100km)', 'Tô vàng khi lệch hơn mức này')}
+        </div>
+        <button class="tool-btn" onclick="qtConfigSave()">Lưu cấu hình</button></details>`;
+}
+
+// ---------- thao tác ----------
+function qtEdit(el) {
+    const key = el.dataset.key, f = el.dataset.f;
+    const orig = (QT.data.rows || []).find(r => r.key === key) || {};
+    let v = el.value.trim();
+    if (f === 'dmQT' || f === 'duyet') {
+        if (v !== '') { const n = qtNum(v); if (n === null || n <= 0 || n > 150) { alert('Định mức phải là số từ 0 đến 150 (L/100km), dấu thập phân dùng dấu chấm hoặc phẩy.'); el.value = orig[f] == null ? '' : orig[f]; return; } v = qtR(n, 2); }
+    }
+    if (String(orig[f] == null ? '' : orig[f]) === String(v)) delete QT.pending[key + '§' + f]; else QT.pending[key + '§' + f] = v;
+    const sc = document.querySelector('.qt-table'); const top = sc ? sc.scrollTop : 0, left = sc ? sc.scrollLeft : 0;
+    qtRender();
+    const sc2 = document.querySelector('.qt-table'); if (sc2) { sc2.scrollTop = top; sc2.scrollLeft = left; }
+}
+
+async function qtSave() {
+    const changes = Object.keys(QT.pending).map(k => { const [key, field] = k.split('§'); return { key, field, value: QT.pending[k] }; });
+    if (!changes.length) return;
+    const needReason = changes.some(c => c.field === 'dmQT' || c.field === 'duyet');
+    const reason = needReason ? prompt('Lý do điều chỉnh định mức (ghi vào nhật ký, có thể để trống):', '') : '';
+    if (reason === null) return;
+    await qtRun('qt_save', { changes, reason });
+}
+
+function qtRutEdit(el) {
+    const id = el.dataset.id, f = el.dataset.f;
+    const orig = (QT.data.rut || []).find(x => x.id === id) || {};
+    const cur = Object.assign({ quyetDinh: orig.quyetDinh, lyDo: orig.lyDo || '' }, QT.rutPending[id] || {});
+    cur[f] = el.value;
+    if (cur.quyetDinh === orig.quyetDinh && String(cur.lyDo) === String(orig.lyDo || '')) delete QT.rutPending[id]; else QT.rutPending[id] = cur;
+    qtRender();
+}
+
+async function qtRutSave() {
+    const changes = Object.keys(QT.rutPending).map(id => Object.assign({ id }, QT.rutPending[id]));
+    const bad = changes.filter(c => c.quyetDinh === QT_RUT.EXCLUDE && !String(c.lyDo || '').trim());
+    if (bad.length) { alert(`${bad.length} lần rút chọn "Loại khỏi tiêu thụ" nhưng chưa ghi lý do.`); return; }
+    if (Object.keys(QT.pending).length && !confirm('Bảng quyết toán còn thay đổi chưa lưu, sẽ bị bỏ khi lưu rút dầu. Tiếp tục?')) return;
+    await qtRun('qt_rut_save', { changes });
+}
+
+async function qtLock() {
+    if (Object.keys(QT.pending).length || Object.keys(QT.rutPending).length) { alert('Còn thay đổi chưa lưu. Lưu trước khi chốt kỳ.'); return; }
+    const tien = qtRows().reduce((s, r) => s + (r.tien || 0), 0);
+    await qtRun('qt_lock', {}, `Chốt kỳ ${QT.ky}? Tổng tiền trừ ${qtF(tien)} đ. Sau khi chốt, chỉ Admin mở khoá được.`);
+}
+
+async function qtUnlock() {
+    const reason = prompt(`Lý do mở khoá kỳ ${QT.ky} (bắt buộc):`, '');
+    if (!reason || !reason.trim()) return;
+    await qtRun('qt_unlock', { reason });
+}
+
+async function qtConfigSave() {
+    const keys = ['THUONG_AP_DUNG', 'THUONG_TY_LE', 'THUONG_TOI_DA', 'TACH_TAI_XE_MIN_NGAY', 'CANH_BAO_LECH_QT'];
+    const config = {};
+    keys.forEach(k => { const el = document.getElementById('qtCfg_' + k); if (el) config[k] = el.value; });
+    await qtRun('qt_config_save', { config });
+}
+
+async function qtExport() {
+    if (Object.keys(QT.pending).length && !confirm('Còn thay đổi chưa lưu – file xuất chỉ có số đã lưu. Tiếp tục?')) return;
+    QT.busy = true; qtRender();
+    let res;
+    try { res = await callApi('qt_export', { ky: QT.ky }); } catch (e) { res = { ok: false, message: e.message }; }
+    QT.busy = false; qtRender();
+    if (!res || !res.ok || !res.exists) { qtMsg(res || { ok: false, message: 'Không tải được dữ liệu xuất.' }); return; }
+    try {
+        const bytes = await qtBuildWorkbookBytes(res);
+        const [m, y] = QT.ky.split('/');
+        const name = `Bao cao tieu hao nhien lieu T${m}-${y.slice(2)} - Quyet toan dau${res.info.status === 'Đã chốt' ? '' : ' (NHAP)'}.xlsx`;
+        const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+        qtMsg({ ok: true, message: `Đã xuất file ${name}.` });
+    } catch (e) { qtMsg({ ok: false, message: 'Lỗi tạo file Excel: ' + e.message }); }
+}
+
+// =====================================================================
+//  TẠO FILE XLSX (không cần thư viện): ô số / chữ / công thức, kiểu ô, gộp ô, độ rộng cột, cố định dòng
+// =====================================================================
+function qtColName(n) { let s = ''; n++; while (n > 0) { const m = (n - 1) % 26; s = String.fromCharCode(65 + m) + s; n = Math.floor((n - 1) / 26); } return s; }
+const qtXml = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '');
+
+function QtXlsx() {
+    this.sheets = [];
+    this.fonts = ['<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>'];
+    this.fills = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
+    this.borders = ['<border><left/><right/><top/><bottom/><diagonal/></border>'];
+    this.numFmts = []; this.xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>']; this.styleIdx = {};
+}
+QtXlsx.prototype.style = function (o) {
+    const key = JSON.stringify(o);
+    if (this.styleIdx[key] !== undefined) return this.styleIdx[key];
+    const add = (arr, x) => { let i = arr.indexOf(x); if (i < 0) { arr.push(x); i = arr.length - 1; } return i; };
+    const font = add(this.fonts, `<font>${o.b ? '<b/>' : ''}${o.i ? '<i/>' : ''}<sz val="${o.sz || 11}"/>${o.color ? `<color rgb="FF${o.color}"/>` : ''}<name val="Calibri"/><family val="2"/></font>`);
+    const fill = o.fill ? add(this.fills, `<fill><patternFill patternType="solid"><fgColor rgb="FF${o.fill}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+    const border = o.border ? add(this.borders, `<border>${['left', 'right', 'top', 'bottom'].map(s => `<${s} style="${o.border}"><color indexed="64"/></${s}>`).join('')}<diagonal/></border>`) : 0;
+    let numFmt = 0;
+    if (o.fmt) { const builtin = { '0': 1, '0.00': 2, '#,##0': 3, '#,##0.00': 4, '@': 49 }; if (builtin[o.fmt] !== undefined) numFmt = builtin[o.fmt]; else { let i = this.numFmts.indexOf(o.fmt); if (i < 0) { this.numFmts.push(o.fmt); i = this.numFmts.length - 1; } numFmt = 164 + i; } }
+    const al = (o.h || o.v || o.wrap) ? `<alignment${o.h ? ` horizontal="${o.h}"` : ''}${o.v ? ` vertical="${o.v}"` : ''}${o.wrap ? ' wrapText="1"' : ''}/>` : '';
+    this.xfs.push(`<xf numFmtId="${numFmt}" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0"${numFmt ? ' applyNumberFormat="1"' : ''}${font ? ' applyFont="1"' : ''}${fill ? ' applyFill="1"' : ''}${border ? ' applyBorder="1"' : ''}${al ? ' applyAlignment="1">' + al + '</xf>' : '/>'}`);
+    return (this.styleIdx[key] = this.xfs.length - 1);
+};
+QtXlsx.prototype.addSheet = function (name, opt) { const sh = Object.assign({ name, rows: {}, merges: [], widths: {}, heights: {} }, opt || {}); this.sheets.push(sh); return sh; };
+/** v: số | chữ | {f: 'công thức không có =', v: giá trị tạm} ; s: chỉ số kiểu ô */
+QtXlsx.prototype.set = function (sh, r, c, v, s) { (sh.rows[r] = sh.rows[r] || {})[c] = { v, s: s || 0 }; };
+QtXlsx.prototype.sheetXml = function (sh) {
+    const rowsXml = Object.keys(sh.rows).map(Number).sort((a, b) => a - b).map(r => {
+        const cells = sh.rows[r];
+        const cx = Object.keys(cells).map(Number).sort((a, b) => a - b).map(c => {
+            const ref = qtColName(c) + r, { v, s } = cells[c], sa = s ? ` s="${s}"` : '';
+            if (v === null || v === undefined || v === '') return `<c r="${ref}"${sa}/>`;
+            if (typeof v === 'object' && v.f !== undefined) {
+                const cv = v.v; const isNum = typeof cv === 'number' && isFinite(cv);
+                return `<c r="${ref}"${sa}${!isNum && cv !== undefined && cv !== null ? ' t="str"' : ''}><f>${qtXml(v.f)}</f>${cv !== undefined && cv !== null && cv !== '' ? `<v>${qtXml(isNum ? cv : String(cv))}</v>` : ''}</c>`;
+            }
+            if (typeof v === 'number') return isFinite(v) ? `<c r="${ref}"${sa}><v>${v}</v></c>` : `<c r="${ref}"${sa}/>`;
+            return `<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${qtXml(v)}</t></is></c>`;
+        }).join('');
+        return `<row r="${r}"${sh.heights[r] ? ` ht="${sh.heights[r]}" customHeight="1"` : ''}>${cx}</row>`;
+    }).join('');
+    const cols = Object.keys(sh.widths).map(Number).sort((a, b) => a - b).map(c => `<col min="${c + 1}" max="${c + 1}" width="${sh.widths[c]}" customWidth="1"/>`).join('');
+    let pane = '';
+    if (sh.freeze) { const [fr, fc] = sh.freeze; const tl = qtColName(fc) + (fr + 1); pane = `<pane${fc ? ` xSplit="${fc}"` : ''}${fr ? ` ySplit="${fr}"` : ''} topLeftCell="${tl}" activePane="${fr && fc ? 'bottomRight' : fr ? 'bottomLeft' : 'topRight'}" state="frozen"/>`; }
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${sh.selected ? ' tabSelected="1"' : ''}${sh.zoom ? ` zoomScale="${sh.zoom}"` : ''}>${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${rowsXml}</sheetData>${sh.merges.length ? `<mergeCells count="${sh.merges.length}">${sh.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>${sh.landscape ? '<pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/>' : ''}</worksheet>`;
+};
+QtXlsx.prototype.build = function () {
+    const enc = new TextEncoder(), files = [];
+    const add = (name, s) => files.push({ name, data: enc.encode(s) });
+    const S = this.sheets;
+    add('[Content_Types].xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${S.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/><Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/><Override PartName="/docProps/app.xml" ContentType="application/vnd.openxmlformats-officedocument.extended-properties+xml"/></Types>`);
+    add('_rels/.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/><Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/extended-properties" Target="docProps/app.xml"/></Relationships>`);
+    const now = new Date().toISOString().replace(/\.\d+Z$/, 'Z');
+    add('docProps/core.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"><dc:title>Quyết toán dầu</dc:title><dc:creator>ATT Web – ALC</dc:creator><dcterms:created xsi:type="dcterms:W3CDTF">${now}</dcterms:created></cp:coreProperties>`);
+    add('docProps/app.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>ATT Web</Application></Properties>`);
+    const active = Math.max(0, S.findIndex(s => s.selected));
+    add('xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="${active}" firstSheet="0"/></bookViews><sheets>${S.map((s, i) => `<sheet name="${qtXml(s.name)}" sheetId="${i + 1}"${s.hidden ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('')}</sheets><calcPr calcId="191029" fullCalcOnLoad="1"/></workbook>`);
+    add('xl/_rels/workbook.xml.rels', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${S.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${S.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`);
+    add('xl/styles.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">${this.numFmts.length ? `<numFmts count="${this.numFmts.length}">${this.numFmts.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${qtXml(f)}"/>`).join('')}</numFmts>` : ''}<fonts count="${this.fonts.length}">${this.fonts.join('')}</fonts><fills count="${this.fills.length}">${this.fills.join('')}</fills><borders count="${this.borders.length}">${this.borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${this.xfs.length}">${this.xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`);
+    S.forEach((s, i) => add(`xl/worksheets/sheet${i + 1}.xml`, this.sheetXml(s)));
+    this._files = files;
+    return qtZip(files);
+};
+/** Như build() nhưng nén (deflate) nếu trình duyệt hỗ trợ CompressionStream – file nhỏ hơn ~8 lần. */
+QtXlsx.prototype.buildAsync = async function () {
+    const plain = this.build();
+    if (typeof CompressionStream === 'undefined') return plain;
+    try { return await qtZipDeflate(this._files); } catch (e) { return plain; }
+};
+
+const QT_CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function qtCrc32(b) { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = QT_CRC[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+/** Nén ZIP kiểu "store" (không nén) – Excel / LibreOffice / Google Sheets đều mở được. */
+function qtZip(files, packed) {
+    const enc = new TextEncoder(), parts = [], central = [];
+    let off = 0;
+    const u16 = v => [v & 255, (v >>> 8) & 255], u32 = v => [v & 255, (v >>> 8) & 255, (v >>> 16) & 255, (v >>> 24) & 255];
+    files.forEach((f, i) => {
+        const name = enc.encode(f.name), crc = qtCrc32(f.data), size = f.data.length;
+        const body = packed ? packed[i] : f.data, method = packed ? 8 : 0, csize = body.length;
+        const head = [0x50, 0x4B, 0x03, 0x04, ...u16(20), ...u16(0x0800), ...u16(method), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(csize), ...u32(size), ...u16(name.length), ...u16(0)];
+        parts.push(new Uint8Array(head), name, body);
+        central.push(new Uint8Array([0x50, 0x4B, 0x01, 0x02, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(method), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(csize), ...u32(size), ...u16(name.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), name);
+        off += head.length + name.length + csize;
+    });
+    const cdSize = central.reduce((s, p) => s + p.length, 0);
+    const end = new Uint8Array([0x50, 0x4B, 0x05, 0x06, ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cdSize), ...u32(off), ...u16(0)]);
+    const all = parts.concat(central, [end]);
+    const out = new Uint8Array(all.reduce((s, p) => s + p.length, 0));
+    let p = 0; all.forEach(x => { out.set(x, p); p += x.length; });
+    return out;
+}
+
+async function qtZipDeflate(files) {
+    const packed = await Promise.all(files.map(async f => {
+        const cs = new CompressionStream('deflate-raw');
+        const buf = await new Response(new Blob([f.data]).stream().pipeThrough(cs)).arrayBuffer();
+        return new Uint8Array(buf);
+    }));
+    return qtZip(files, packed);
+}
+
+// =====================================================================
+//  FILE QUYẾT TOÁN THEO MẪU THÁNG 10/2026
+//  Sheet: Báo cáo tiêu hao nhiên liệu (ẩn) · XU LY DU LIEU · Thống kê · LEADER- KM TUYEN "H" · Duyệt rút dầu
+// =====================================================================
+function qtSerial(s, withTime) {
+    const m = String(s || '').match(/(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})(?:\s+(\d{1,2}):(\d{2}))?/);
+    if (!m) return null;
+    const t = Date.UTC(+m[3], +m[2] - 1, +m[1], withTime && m[4] ? +m[4] : 0, withTime && m[5] ? +m[5] : 0);
+    return (t - Date.UTC(1899, 11, 30)) / 86400000;
+}
+function qtHours(s) { const m = String(s || '').match(/^(\d+):(\d{2})/); return m ? +m[1] + +m[2] / 60 : 0; }
+function qtHhmm(h) { const t = Math.round(h * 60); return Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0'); }
+
+function qtBuildWorkbook(d) {
+    const X = new QtXlsx();
+    const B = 'thin';
+    const st = {
+        title: X.style({ b: true, sz: 14 }), sub: X.style({ i: true }), subB: X.style({ b: true }),
+        draft: X.style({ b: true, color: 'C00000', sz: 12 }),
+        head: X.style({ b: true, sz: 11, border: B, h: 'center', v: 'center', wrap: true, fill: 'DDEBF7' }),
+        headG: X.style({ b: true, sz: 11, border: B, h: 'center', v: 'center', wrap: true, fill: '92D050' }),
+        headY: X.style({ b: true, sz: 11, border: B, h: 'center', v: 'center', wrap: true, fill: 'FFFF00' }),
+        txt: X.style({ border: B }), txtC: X.style({ border: B, h: 'center' }), txtW: X.style({ border: B, wrap: true, v: 'top' }),
+        int: X.style({ border: B, fmt: '#,##0' }), dec: X.style({ border: B, fmt: '#,##0.00' }), dec1: X.style({ border: B, fmt: '#,##0.0' }),
+        decY: X.style({ border: B, fmt: '#,##0.00', fill: 'FFFF00' }), decG: X.style({ border: B, fmt: '#,##0.00', fill: 'E2EFDA' }),
+        money: X.style({ border: B, fmt: '#,##0' }), moneyR: X.style({ border: B, fmt: '#,##0', b: true, color: 'C00000' }),
+        totT: X.style({ border: B, b: true, fill: 'F2F2F2' }), totI: X.style({ border: B, b: true, fill: 'F2F2F2', fmt: '#,##0' }), totD: X.style({ border: B, b: true, fill: 'F2F2F2', fmt: '#,##0.00' }),
+        sumT: X.style({ border: B, b: true, fill: 'FFF2CC' }), sumI: X.style({ border: B, b: true, fill: 'FFF2CC', fmt: '#,##0.00' }),
+        plate: X.style({ b: true, fill: 'DDEBF7', border: B }),
+        date: X.style({ border: B, fmt: 'dd/mm/yyyy' }), dateT: X.style({ border: B, fmt: 'dd/mm/yyyy hh:mm' }),
+        n0: X.style({ fmt: '#,##0' }), sign: X.style({ b: true, h: 'center' }), signSub: X.style({ i: true, h: 'center' })
+    };
+    const info = d.info, per = d.period, ky = d.ky;
+    const locked = info.status === 'Đã chốt';
+    const dmy = iso => qtDmy(iso).replace(/\//g, '-');
+    const repTxt = `Ngày báo cáo: ${dmy(per.from)} 00:00 ~ ${dmy(per.to)} 23:59`;
+    const rows = d.rows.slice().sort((a, b) => a.stt - b.stt);
+    const plates = [];
+    rows.forEach(r => { if (plates.indexOf(r.plate) < 0) plates.push(r.plate); });
+    const gpsBy = {};
+    (d.gps || []).forEach(g => { (gpsBy[g[0]] = gpsBy[g[0]] || []).push(g.slice(1)); });
+
+    // ---------- 1 + 2. Báo cáo ngày GPS (bản gốc ẩn + XU LY DU LIEU) ----------
+    const sumRowOf = {};
+    let xlTotalRow = 0;
+    function gpsSheet(name, variant) {
+        const sh = X.addSheet(name, { hidden: variant === 'raw', widths: { 0: 7, 1: 11, 2: 12, 3: 7, 4: 7, 5: 9, 6: 9, 7: 9, 8: 9, 9: 10, 10: 10, 11: 8, 12: 9, 13: 8, 14: 10, 15: 9, 16: 8, 17: 10, 18: 10, 19: 8, 20: 9, 21: 8, 22: 10, 23: 12 }, landscape: true });
+        X.set(sh, 1, 0, 'Báo cáo tiêu hao nhiên liệu', st.title); sh.merges.push('A1:X1');
+        const firstDrv = rows[0] ? `${rows[0].plate}, ${rows[0].driver}` : '';
+        X.set(sh, 3, 0, `Biển số xe: ${firstDrv}${plates.length > 1 ? ` và ${plates.length - 1} xe khác` : ''}      ${repTxt}`, st.sub); sh.merges.push('A3:X3');
+        const h0 = variant === 'raw' ? 4 : 5, h1 = h0 + 1;
+        const heads = ['STT', 'Ngày', 'Biển số xe', 'Đổ dầu', 'Rút dầu', 'Số lít đầu ngày', 'Số lít đổ', 'Số lít rút', 'Số lít tồn', 'Nhiên liệu tiêu thụ (L)', 'Số km đã đi (km)', 'L/100km', 'Thời gian(hr)', 'L/hr', 'Nhiên liệu tiêu thụ (L)', 'Thời gian(hr)', 'L/hr', 'Nhiên liệu tiêu thụ (L)', 'Số km đã đi (km)', 'L/100km', 'Thời gian(hr)', 'L/hr', 'Định mức quy định (L/100km)', 'Lượng dầu chênh lệch (%)'];
+        for (let c = 0; c < 24; c++) { X.set(sh, h0, c, '', st.head); X.set(sh, h1, c, heads[c], st.head); }
+        X.set(sh, h0, 9, 'Tổng', st.head); sh.merges.push(`J${h0}:N${h0}`);
+        X.set(sh, h0, 14, 'Dừng xe không tắt máy', st.head); sh.merges.push(`O${h0}:Q${h0}`);
+        X.set(sh, h0, 17, 'Xe đang chạy', st.head); sh.merges.push(`R${h0}:V${h0}`);
+        if (variant === 'xl') for (let c = 0; c < 11; c++) X.set(sh, 4, c, c + 1, 0);
+        sh.heights[h1] = 45; sh.freeze = [h1, 3];
+        let r = h1 + 1;
+        const sumRows = [];
+        plates.forEach(p => {
+            const list = (gpsBy[p] || []).slice().sort((a, b) => (qtSerial(a[0]) || 0) - (qtSerial(b[0]) || 0));
+            if (!list.length) return;
+            if (variant === 'raw') { X.set(sh, r, 0, p, st.plate); for (let c = 1; c < 24; c++) X.set(sh, r, c, '', st.plate); sh.merges.push(`A${r}:X${r}`); r++; }
+            const a = r;
+            list.forEach((g, i) => {
+                X.set(sh, r, 0, i + 1, st.txtC);
+                g.forEach((v, j) => {
+                    const c = j + 1;
+                    if (c === 1) { const sv = qtSerial(v); X.set(sh, r, c, sv === null ? v : sv, sv === null ? st.txt : st.date); return; }
+                    const isTxt = [2, 12, 15, 20, 23].indexOf(c) >= 0;
+                    X.set(sh, r, c, isTxt ? String(v == null ? '' : v) : qtNum(v), isTxt ? st.txt : ([3, 4].indexOf(c) >= 0 ? st.int : st.dec));
+                });
+                r++;
+            });
+            const b = r - 1, s = col => `SUM(${col}${a}:${col}${b})`;
+            const sumV = j => list.reduce((t, g) => t + (qtNum(g[j]) || 0), 0);
+            const hrs = j => list.reduce((t, g) => t + qtHours(g[j]), 0);
+            X.set(sh, r, 0, p, st.sumT); X.set(sh, r, 1, '', st.sumT); X.set(sh, r, 2, '', st.sumT);
+            if (variant === 'raw') sh.merges.push(`A${r}:C${r}`);
+            X.set(sh, r, 3, { f: s('D'), v: sumV(2) }, st.sumI); X.set(sh, r, 4, { f: s('E'), v: sumV(3) }, st.sumI);
+            X.set(sh, r, 5, { f: `F${a}`, v: qtNum(list[0][4]) }, st.sumI);
+            X.set(sh, r, 6, { f: s('G'), v: sumV(5) }, st.sumI); X.set(sh, r, 7, { f: s('H'), v: sumV(6) }, st.sumI);
+            X.set(sh, r, 8, { f: `I${b}`, v: qtNum(list[list.length - 1][7]) }, st.sumI);
+            X.set(sh, r, 9, { f: s('J'), v: sumV(8) }, st.sumI); X.set(sh, r, 10, { f: s('K'), v: sumV(9) }, st.sumI);
+            X.set(sh, r, 11, { f: `IF(K${r}>0,J${r}/K${r}*100,0)`, v: sumV(9) ? sumV(8) / sumV(9) * 100 : 0 }, st.sumI);
+            X.set(sh, r, 12, qtHhmm(hrs(11)), st.sumT); X.set(sh, r, 13, hrs(11) ? sumV(8) / hrs(11) : 0, st.sumI);
+            X.set(sh, r, 14, { f: s('O'), v: sumV(13) }, st.sumI); X.set(sh, r, 15, qtHhmm(hrs(14)), st.sumT); X.set(sh, r, 16, hrs(14) ? sumV(13) / hrs(14) : 0, st.sumI);
+            X.set(sh, r, 17, { f: s('R'), v: sumV(16) }, st.sumI); X.set(sh, r, 18, { f: s('S'), v: sumV(17) }, st.sumI);
+            X.set(sh, r, 19, { f: `IF(S${r}>0,R${r}/S${r}*100,0)`, v: sumV(17) ? sumV(16) / sumV(17) * 100 : 0 }, st.sumI);
+            X.set(sh, r, 20, qtHhmm(hrs(19)), st.sumT); X.set(sh, r, 21, hrs(19) ? sumV(16) / hrs(19) : 0, st.sumI);
+            X.set(sh, r, 22, qtNum(list[0][21]), st.sumI); X.set(sh, r, 23, '', st.sumT);
+            if (variant === 'xl') sumRowOf[p] = r;
+            sumRows.push(r); r++;
+        });
+        const tr = r, ss = col => sumRows.length ? sumRows.map(x => col + x).join('+') : '0';
+        X.set(sh, tr, 0, 'Tổng', st.totT); X.set(sh, tr, 1, '', st.totT); X.set(sh, tr, 2, '', st.totT); sh.merges.push(`A${tr}:C${tr}`);
+        ['D', 'E', 'G', 'H', 'J', 'K', 'O', 'R', 'S'].forEach(col => { const c = col.charCodeAt(0) - 65; X.set(sh, tr, c, { f: ss(col) }, st.totD); });
+        X.set(sh, tr, 11, { f: `IF(K${tr}>0,J${tr}/K${tr}*100,0)` }, st.totD);
+        if (variant === 'xl') xlTotalRow = tr;
+        return sh;
+    }
+    gpsSheet('Báo cáo tiêu hao nhiên liệu', 'raw');
+    gpsSheet('XU LY DU LIEU', 'xl');
+
+    // ---------- 3. Thống kê ----------
+    const cfg = { thuongApDung: String((d.config || {}).THUONG_AP_DUNG || '').toUpperCase() === 'TRUE' };
+    const T = X.addSheet('Thống kê', { selected: true, widths: { 0: 5, 1: 12, 2: 19, 3: 24, 4: 10, 5: 9, 6: 10, 7: 10, 8: 10, 9: 10, 10: 9, 11: 10, 12: 11, 13: 11, 14: 11, 15: 11, 16: 11, 17: 11, 18: 30, 19: 22, 20: 26, 21: 11, 22: 11, 23: 14, 24: 13 }, landscape: true, zoom: 90 });
+    X.set(T, 1, 1, `Báo cáo tiêu hao nhiên liệu – Quyết toán dầu kỳ ${ky}`, st.title); T.merges.push('B1:O1');
+    X.set(T, 2, 1, locked ? `Đã chốt: ${info.lockedBy} lúc ${info.lockedAt}` : `BẢN NHÁP – chưa chốt (cập nhật ${info.updated} bởi ${info.updatedBy})`, locked ? st.subB : st.draft); T.merges.push('B2:O2');
+    X.set(T, 3, 1, repTxt, st.sub); T.merges.push('B3:O3');
+    X.set(T, 3, 22, 'ĐGBQ (đ/L):', st.subB); X.set(T, 3, 23, qtNum(info.dgbq), X.style({ b: true, fmt: '#,##0.00', fill: 'FFF2CC', border: B }));
+    const H = ['STT', 'Số xe', 'Loại xe', 'Tên tài xế', 'Tổng km', 'Km tuyến "H"', 'Số lít đầu tháng', 'Số lít đổ - Eup', 'Số lít đổ - Dibee', 'Chênh lệch\n(Dibee/Eup)', 'Số lít rút', 'Số lít tồn cuối tháng', 'Nhiên liệu tiêu thụ', 'Định mức thực tế (Lít/100Km)', 'Định mức lý thuyết (Lít/100Km)', 'Định mức quyết toán (Lít/100Km)', 'Duyệt mức QT', 'Chênh lệch\n(Thực tế/ Lý thuyết)', 'Note', 'Ghi chú', 'Phân loại', 'Số lít rút loại khỏi tiêu thụ', 'Lít vượt mức duyệt', 'Số tiền trừ (đ)'];
+    if (cfg.thuongApDung) H.push('Thưởng (đ)');
+    H.forEach((h, c) => X.set(T, 4, c, h, c === 15 ? st.headG : c === 16 ? st.headY : st.head));
+    T.heights[4] = 60; T.freeze = [4, 4];
+    const perPlate = {}; rows.forEach(r => { perPlate[r.plate] = (perPlate[r.plate] || 0) + 1; });
+    const XL = "'XU LY DU LIEU'!";
+    let r = 5;
+    rows.forEach(row => {
+        const sr = sumRowOf[row.plate], whole = perPlate[row.plate] === 1 && Number(row.segs) === 1 && sr;
+        const ref = (col, v) => whole ? { f: XL + col + sr, v: qtNum(v) } : qtNum(v);
+        X.set(T, r, 0, row.stt, st.txtC); X.set(T, r, 1, row.plate, st.txt); X.set(T, r, 2, row.dongXe, st.txt); X.set(T, r, 3, row.driver, st.txt);
+        X.set(T, r, 4, ref('K', row.km), st.int); X.set(T, r, 5, qtNum(row.kmH), st.int);
+        X.set(T, r, 6, ref('F', row.dau), st.dec); X.set(T, r, 7, ref('G', row.doGps), st.dec); X.set(T, r, 8, qtNum(row.doDibee), st.dec);
+        X.set(T, r, 9, { f: `I${r}-H${r}`, v: (qtNum(row.doDibee) || 0) - (qtNum(row.doGps) || 0) }, st.dec);
+        X.set(T, r, 10, ref('H', row.rut), st.dec); X.set(T, r, 11, ref('I', row.ton), st.dec);
+        X.set(T, r, 12, Number(row.segs) === 1 ? { f: `G${r}+H${r}-L${r}-V${r}`, v: qtNum(row.tieuThu) } : qtNum(row.tieuThu), st.dec);
+        X.set(T, r, 13, { f: `IF(E${r}>0,M${r}/E${r}*100,0)`, v: qtNum(row.dmTT) }, st.dec);
+        X.set(T, r, 14, qtNum(row.dmLT), st.dec); X.set(T, r, 15, qtNum(row.dmQT), st.decG); X.set(T, r, 16, qtNum(row.duyet), st.decY);
+        X.set(T, r, 17, { f: `N${r}-O${r}`, v: (qtNum(row.dmTT) || 0) - (qtNum(row.dmLT) || 0) }, st.dec);
+        X.set(T, r, 18, row.note || '', st.txtW); X.set(T, r, 19, row.ghiChu || '', st.txtW); X.set(T, r, 20, row.phanLoai || '', st.txtW);
+        X.set(T, r, 21, qtNum(row.rutLoai) || 0, st.dec);
+        X.set(T, r, 22, { f: `IF(E${r}>0,MAX(0,M${r}-IF(Q${r}<>"",Q${r},IF(P${r}<>"",P${r},O${r}))*E${r}/100),0)`, v: qtNum(row.litVuot) }, st.dec);
+        X.set(T, r, 23, { f: `ROUND(W${r}*$X$3,0)`, v: qtNum(row.tien) }, st.moneyR);
+        if (cfg.thuongApDung) X.set(T, r, 24, qtNum(row.thuong), st.money);
+        r++;
+    });
+    const a = 5, b = r - 1, tr = r;
+    X.set(T, tr, 0, '', st.totT); X.set(T, tr, 1, 'Tổng', st.totT); X.set(T, tr, 2, `${rows.length} dòng`, st.totT); X.set(T, tr, 3, '', st.totT);
+    const sumCols = { E: st.totI, F: st.totI, G: st.totD, H: st.totD, I: st.totD, J: st.totD, K: st.totD, L: st.totD, M: st.totD, V: st.totD, W: st.totD, X: st.totI };
+    if (cfg.thuongApDung) sumCols.Y = st.totI;
+    for (let c = 4; c < H.length; c++) { const col = qtColName(c); X.set(T, tr, c, sumCols[col] ? { f: `SUM(${col}${a}:${col}${b})` } : '', sumCols[col] || st.totT); }
+    X.set(T, tr, 13, { f: `IF(E${tr}>0,M${tr}/E${tr}*100,0)` }, st.totD);
+    // Dòng BÁO CÁO: tổng theo báo cáo GPS (sheet XU LY DU LIEU) để đối chiếu như file mẫu
+    const br = tr + 2;
+    X.set(T, br, 0, 'BÁO CÁO', st.subB); T.merges.push(`A${br}:D${br}`);
+    if (xlTotalRow) {
+        X.set(T, br, 4, { f: `${XL}K${xlTotalRow}` }, st.n0); X.set(T, br, 7, { f: `${XL}G${xlTotalRow}` }, st.n0);
+        X.set(T, br, 10, { f: `${XL}H${xlTotalRow}` }, st.n0); X.set(T, br, 12, { f: `${XL}J${xlTotalRow}` }, st.n0);
+    }
+    X.set(T, br, 8, qtNum(info.dibeeLit), st.n0); X.set(T, br, 9, `Dibee mọi xe trong kỳ: ${qtF(info.dibeeLit)} L / ${qtF(info.dibeeTien)} đ → ĐGBQ`, st.sub);
+    X.set(T, br + 1, 0, 'Chênh lệch (Thống kê − Báo cáo)', st.sub); T.merges.push(`A${br + 1}:D${br + 1}`);
+    ['E', 'H', 'K', 'M'].forEach(col => { const c = col.charCodeAt(0) - 65; X.set(T, br + 1, c, { f: `${col}${tr}-${col}${br}` }, st.n0); });
+    const sg = br + 4;
+    [[1, 'Người lập biểu'], [5, 'Leader duyệt'], [11, 'Kế toán'], [17, 'Kế toán trưởng']].forEach(([c, t]) => { X.set(T, sg, c, t, st.sign); X.set(T, sg + 1, c, '(Ký, ghi rõ họ tên)', st.signSub); });
+
+    // ---------- 4. LEADER- KM TUYEN "H" ----------
+    const L = X.addSheet('LEADER- KM TUYEN "H"', { widths: { 0: 6, 1: 12, 2: 10, 3: 10, 4: 8, 5: 8, 6: 8, 7: 8, 8: 8, 9: 8, 10: 8, 11: 6, 12: 12, 13: 24, 14: 16, 15: 36, 16: 36, 17: 6, 18: 14 } });
+    const lh = d.leaderH || [];
+    const n = lh.length, last = Math.max(3, n + 2);
+    ['D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'].forEach(col => { const c = col.charCodeAt(0) - 65; X.set(L, 1, c, { f: `SUM(${col}3:${col}3000)` }, st.n0); });
+    ['Đôi', 'Ngày điều xe', 'Số lệnh', 'Quãng đường', 'VT1\nhàng\ndưới\n81km', 'VT2\nhàng\nđôi', 'VT3\nhàng\n81-\n200\nkm', 'VT4\nhàng\ntrên\n200\nkm', 'VT5\nhàng\nđặc\nthù', 'VT6\nkhông\ntải\ntrên\n80km', 'VT7\nkhông\ntải\n0-80\nkm', 'R/H', 'Xe', 'Tài xế', 'Ngày HT', 'Điểm đi', 'Điểm đến', 'Đếm', 'GHI CHÚ']
+        .forEach((h, c) => X.set(L, 2, c, h, st.head));
+    L.heights[2] = 90; L.freeze = [2, 0];
+    lh.forEach((o, i) => {
+        const rr = i + 3; // o = [ngày điều, số lệnh, quãng đường, R/H, xe, tài xế, ngày HT, điểm đi, điểm đến]
+        X.set(L, rr, 0, '', st.txt);
+        const nd = qtSerial(o[0]); X.set(L, rr, 1, nd === null ? o[0] : nd, st.date);
+        const sl = qtNum(o[1]); X.set(L, rr, 2, sl === null ? o[1] : sl, st.txt);
+        X.set(L, rr, 3, qtNum(o[2]), st.int);
+        X.set(L, rr, 4, { f: `+IF(AND($A${rr}="",$D${rr}<=80),$D${rr},0)` }, st.int);
+        X.set(L, rr, 5, { f: `+IF(AND($A${rr}="DOI"),$D${rr},0)` }, st.int);
+        X.set(L, rr, 6, { f: `+IF(AND($A${rr}="",$D${rr}>80,$D${rr}<=200),$D${rr},0)` }, st.int);
+        X.set(L, rr, 7, { f: `+IF(AND($A${rr}="",$D${rr}>200),$D${rr},0)` }, st.int);
+        X.set(L, rr, 8, '', st.int);
+        X.set(L, rr, 9, { f: `+IF($F${rr}>80,$F${rr},0)+$G${rr}+$H${rr}+$I${rr}` }, st.int);
+        X.set(L, rr, 10, { f: `+IF($F${rr}<=80,$F${rr},0)+$E${rr}` }, st.int);
+        X.set(L, rr, 11, o[3], st.txtC); X.set(L, rr, 12, o[4], st.txt); X.set(L, rr, 13, o[5], st.txt);
+        const ht = qtSerial(o[6], true); X.set(L, rr, 14, ht === null ? o[6] : ht, st.dateT);
+        X.set(L, rr, 15, o[7], st.txt); X.set(L, rr, 16, o[8], st.txt);
+        X.set(L, rr, 17, { f: `COUNTIFS($C$3:$C$${last},C${rr},$L$3:$L$${last},L${rr})` }, st.int);
+        X.set(L, rr, 18, '', st.txt);
+    });
+
+    // ---------- 5. Duyệt rút dầu ----------
+    const R = X.addSheet('Duyệt rút dầu', { widths: { 0: 12, 1: 12, 2: 24, 3: 10, 4: 20, 5: 40, 6: 14, 7: 18 } });
+    X.set(R, 1, 0, `Duyệt rút dầu – kỳ ${ky}`, st.title);
+    ['Ngày', 'Biển số', 'Tài xế', 'Lít rút', 'Quyết định', 'Lý do', 'Người duyệt', 'Lúc'].forEach((h, c) => X.set(R, 3, c, h, st.head));
+    (d.rut || []).forEach((x, i) => {
+        const rr = i + 4, sv = qtSerial(qtDmy(x.date));
+        X.set(R, rr, 0, sv === null ? x.date : sv, st.date); X.set(R, rr, 1, x.plate, st.txt); X.set(R, rr, 2, x.driver, st.txt);
+        X.set(R, rr, 3, qtNum(x.lit), st.dec); X.set(R, rr, 4, x.quyetDinh, st.txt); X.set(R, rr, 5, x.lyDo || '', st.txtW); X.set(R, rr, 6, x.by || '', st.txt); X.set(R, rr, 7, x.at || '', st.txt);
+    });
+    return X;
+}
+/** Tạo file .xlsx (Uint8Array, đã nén nếu được). */
+async function qtBuildWorkbookBytes(d) { return qtBuildWorkbook(d).buildAsync(); }
+
+if (typeof module !== 'undefined' && module.exports) module.exports = { qtBuildWorkbook, qtBuildWorkbookBytes, qtDerive, QtXlsx, qtZip };
 
     </script>
 </body>

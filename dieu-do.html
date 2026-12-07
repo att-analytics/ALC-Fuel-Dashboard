@@ -7,7 +7,7 @@
 <style>
 :root {
   --brand: #0AA2E8; --brand-700: #0B6FA4; --brand-50: #EFF7FC;
-  --navy-900: #0B1B2B; --navy-800: #102438;
+  --navy-900: #0B1B2B;
   --ink: #0F172A; --ink-2: #334155; --muted: #64748B; --line: #E5E9F0; --line-2: #CBD5E1;
   --bg: #F4F6F9; --surface: #FFFFFF;
   --good: #16A34A; --warn: #D97706; --bad: #DC2626;
@@ -22,124 +22,120 @@ button, input { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
 
-/* thanh tren */
-.top { background: var(--navy-900); color: #fff; display: flex; align-items: center; gap: 16px; padding: 12px 24px; }
-.top h1 { font-size: 16px; font-weight: 600; letter-spacing: .1px; }
+.top { background: var(--navy-900); color: #fff; display: flex; align-items: center; gap: 16px; padding: 10px 20px; }
+.top h1 { font-size: 15px; font-weight: 600; }
 .top .sp { flex: 1; }
 .top a, .top button.link { color: #CBD5E1; text-decoration: none; background: none; border: 0; cursor: pointer; font-size: 12.5px; }
 .top a:hover, .top button.link:hover { color: #fff; }
 .who { color: #94A3B8; font-size: 12.5px; }
-@media (max-width: 600px) { .top { padding: 10px 14px; gap: 12px; } .who { display: none; } .top h1 { font-size: 15px; } }
+@media (max-width: 600px) { .top { padding: 10px 12px; gap: 12px; } .who { display: none; } }
 
-.wrap { display: grid; grid-template-columns: 330px 1fr; gap: 20px; padding: 20px 24px 40px; max-width: 1600px; margin: 0 auto; }
-@media (max-width: 980px) { .wrap { grid-template-columns: 1fr; padding: 14px; } }
-
+.wrap { padding: 14px 20px 40px; max-width: 1760px; margin: 0 auto; }
+@media (max-width: 760px) { .wrap { padding: 10px; } }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
-.side { padding: 18px; align-self: start; position: sticky; top: 16px; }
-@media (max-width: 980px) { .side { position: static; } }
-.side h2 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
-.side p.note { color: var(--muted); font-size: 12px; line-height: 1.5; margin-bottom: 14px; }
 
-.btn { display: block; width: 100%; border-radius: 8px; padding: 11px 14px; font-weight: 600; cursor: pointer; text-align: left; border: 1px solid transparent; }
-.btn small { display: block; font-weight: 400; font-size: 11.5px; margin-top: 2px; opacity: .85; }
+/* thanh điều khiển */
+.bar { padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: center; }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.btn { border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; border: 1px solid transparent; white-space: nowrap; }
+.btn small { font-weight: 400; opacity: .8; margin-left: 6px; }
 .btn-main { background: var(--brand-700); color: #fff; }
 .btn-main:hover:not(:disabled) { background: #095c88; }
-.btn-alt { background: #fff; color: var(--brand-700); border-color: var(--line-2); margin-top: 10px; }
-.btn-alt:hover:not(:disabled) { border-color: var(--brand); background: var(--brand-50); }
+.btn-alt { background: #fff; color: var(--brand-700); border-color: var(--line-2); border-style: dashed; }
+.btn-alt:hover:not(:disabled), .btn-alt.on { border-color: var(--brand); background: var(--brand-50); }
 .btn:disabled { opacity: .5; cursor: not-allowed; }
-.drop { margin-top: 10px; border: 1.5px dashed var(--line-2); border-radius: 8px; padding: 12px; text-align: center; color: var(--muted); font-size: 12px; cursor: pointer; }
-.drop.on { border-color: var(--brand); background: var(--brand-50); color: var(--brand-700); }
-.drop b { color: var(--ink-2); font-weight: 600; }
 
-/* tien do robot */
-.rail { margin-top: 18px; border-top: 1px solid var(--line); padding-top: 14px; }
-.rail-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 10px; }
-.rail-head b { font-size: 13px; }
-.rail-head span { color: var(--muted); font-size: 11.5px; }
-.steps { list-style: none; position: relative; }
-.steps li { position: relative; padding: 0 0 14px 26px; color: var(--muted); }
-.steps li::before { content: ""; position: absolute; left: 5px; top: 4px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid var(--line-2); }
-.steps li::after { content: ""; position: absolute; left: 10px; top: 16px; bottom: 0; width: 2px; background: var(--line); }
-.steps li:last-child::after { display: none; }
+.prog { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 280px; border-left: 1px solid var(--line); padding-left: 16px; }
+.prog .lbl { color: var(--muted); font-size: 12px; white-space: nowrap; }
+.steps { list-style: none; display: flex; align-items: center; flex: none; }
+.steps li { display: flex; align-items: center; gap: 5px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.steps li + li::before { content: ""; width: 12px; height: 2px; background: var(--line-2); margin: 0 5px; }
+.steps li.done + li::before { background: var(--good); }
+.steps .dot { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--line-2); background: #fff; flex: none; }
+.steps li.done .dot { background: var(--good); border-color: var(--good); }
 .steps li.done { color: var(--ink-2); }
-.steps li.done::before { background: var(--good); border-color: var(--good); }
 .steps li.now { color: var(--ink); font-weight: 600; }
-.steps li.now::before { border-color: var(--brand); background: var(--brand); box-shadow: 0 0 0 4px rgba(10,162,232,.18); animation: pulse 1.6s ease-in-out infinite; }
+.steps li.now .dot { background: var(--brand); border-color: var(--brand); box-shadow: 0 0 0 3px rgba(10,162,232,.2); animation: pulse 1.6s ease-in-out infinite; }
 .steps li.err { color: var(--bad); font-weight: 600; }
-.steps li.err::before { background: var(--bad); border-color: var(--bad); }
-.steps li .d { display: block; font-weight: 400; font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.45; }
-@keyframes pulse { 50% { box-shadow: 0 0 0 7px rgba(10,162,232,.06); } }
-@media (prefers-reduced-motion: reduce) { .steps li.now::before { animation: none; } }
-.robot { margin-top: 4px; font-size: 11.5px; color: var(--muted); }
-.robot.off { color: var(--warn); }
-.msg { margin-top: 10px; padding: 9px 11px; border-radius: 8px; font-size: 12.5px; line-height: 1.45; display: none; }
+.steps li.err .dot { background: var(--bad); border-color: var(--bad); }
+@keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(10,162,232,.06); } }
+@media (prefers-reduced-motion: reduce) { .steps li.now .dot { animation: none; } }
+.prog .det { color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; flex: 1 1 0; }
+.robot { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.robot::before { content: "●"; color: var(--good); margin-right: 5px; }
+.robot.off { color: #B45309; }
+.robot.off::before { color: var(--warn); }
+@media (max-width: 1280px) { .steps .t { display: none; } .steps li.now .t, .steps li.err .t { display: inline; } }
+@media (max-width: 760px) { .prog { border-left: 0; padding-left: 0; flex-basis: 100%; flex-wrap: wrap; } }
+
+.msg { margin-top: 8px; padding: 8px 12px; border-radius: 8px; font-size: 12.5px; display: none; }
 .msg.show { display: block; }
 .msg.bad { background: var(--bad-bg); color: #991B1B; }
 .msg.ok { background: var(--good-bg); color: #166534; }
 
-/* ket qua */
-.main { min-width: 0; }
-.sum { padding: 16px 18px; display: flex; flex-wrap: wrap; gap: 6px 22px; align-items: baseline; }
-.sum .when { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.sum .meta { color: var(--muted); font-size: 12px; line-height: 1.5; flex-basis: 100%; overflow-wrap: anywhere; }
-.sum .tom { flex-basis: 100%; font-size: 13px; color: var(--ink-2); }
-
-.groups { margin-top: 14px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-@media (max-width: 1200px) { .groups { grid-template-columns: 1fr; } }
-.group { padding: 12px 14px; }
-.group h3 { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 8px; }
-.chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 5px 10px 5px 8px; cursor: pointer; display: inline-flex; gap: 7px; align-items: center; font-size: 12px; color: var(--ink-2); }
-.chip .n { min-width: 22px; text-align: center; border-radius: 999px; padding: 1px 6px; font-weight: 700; font-variant-numeric: tabular-nums; background: #F1F5F9; color: var(--muted); }
+/* tóm tắt + lọc */
+.sum { margin-top: 10px; padding: 10px 14px; }
+.sum .line { display: flex; flex-wrap: wrap; gap: 4px 14px; align-items: baseline; }
+.sum .when { font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.sum .meta { color: var(--muted); font-size: 12px; }
+.sum .st { color: var(--muted); font-size: 12px; margin-top: 3px; }
+.chips-row { display: flex; gap: 8px; align-items: baseline; margin-top: 8px; }
+.chips-row h3 { font-size: 12px; font-weight: 600; color: var(--muted); white-space: nowrap; min-width: 100px; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.chip { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 3px 9px 3px 6px; cursor: pointer; display: inline-flex; gap: 6px; align-items: center; font-size: 12px; color: var(--ink-2); }
+.chip .n { min-width: 20px; text-align: center; border-radius: 999px; padding: 0 5px; font-weight: 700; font-variant-numeric: tabular-nums; background: #F1F5F9; color: var(--muted); }
 .chip.has .n { background: var(--bad-bg); color: var(--bad); }
-.group.g3 .chip.has .n { background: var(--warn-bg); color: #B45309; }
-.chip.zero { opacity: .55; }
+.g3 .chip.has .n { background: var(--warn-bg); color: #B45309; }
+.chip.zero { display: none; }
 .chip.sel { border-color: var(--brand-700); background: var(--brand-50); color: var(--brand-700); }
 .chip:hover { border-color: var(--line-2); }
+@media (max-width: 760px) { .chips-row { flex-direction: column; gap: 4px; } }
 
-.tools { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-.tools input[type=search] { flex: 1; min-width: 220px; padding: 9px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: #fff; }
+.tools { margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.tools input[type=search] { flex: 1; min-width: 220px; padding: 8px 12px; border: 1px solid var(--line-2); border-radius: 8px; background: #fff; }
 .tools .count { color: var(--muted); font-size: 12px; }
-.tools button { border: 1px solid var(--line-2); background: #fff; border-radius: 8px; padding: 8px 12px; cursor: pointer; }
+.tools button { border: 1px solid var(--line-2); background: #fff; border-radius: 8px; padding: 7px 12px; cursor: pointer; }
 
-.block { margin-top: 14px; overflow: hidden; }
-.block-h { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 10px; align-items: baseline; }
-.block-h .code { font-weight: 700; color: var(--brand-700); font-variant-numeric: tabular-nums; }
+/* bảng theo mã */
+.block { margin-top: 10px; overflow: hidden; }
+.block-h { padding: 9px 14px 8px; border-bottom: 1px solid var(--line); }
+.block-h .row1 { display: flex; gap: 10px; align-items: baseline; }
+.block-h .code { font-weight: 700; color: var(--brand-700); }
 .block-h .t { font-weight: 600; font-size: 14px; }
-.block-h .k { margin-left: auto; color: var(--muted); font-size: 12px; }
-.block-h .why { flex-basis: 100%; }
-details.why summary { cursor: pointer; color: var(--muted); font-size: 12px; list-style: none; }
-details.why summary::-webkit-details-marker { display: none; }
-details.why p { color: var(--ink-2); font-size: 12px; line-height: 1.5; margin-top: 6px; max-width: 80ch; }
-.block-head-wrap { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; width: 100%; }
+.block-h .k { margin-left: auto; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.block-h .logic { color: var(--ink-2); font-size: 12px; line-height: 1.5; margin-top: 3px; }
+.block-h .logic b { font-weight: 600; color: var(--muted); }
 
 .tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.tbl col.c-t { width: 104px; } .tbl col.c-nv { width: 150px; }
-.tbl th { text-align: left; font-weight: 600; font-size: 11.5px; color: var(--muted); padding: 8px 12px; background: #F8FAFC; border-bottom: 1px solid var(--line); white-space: nowrap; }
-.tbl td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.tbl col.c-sl { width: 76px; } .tbl col.c-ct { width: 116px; } .tbl col.c-nd { width: 27%; }
+.tbl col.c-t { width: 92px; } .tbl col.c-nv { width: 128px; }
+.tbl th { text-align: left; font-weight: 600; font-size: 11.5px; color: var(--muted); padding: 7px 10px; background: #F8FAFC; border-bottom: 1px solid var(--line); white-space: nowrap; }
+.tbl td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.45; overflow-wrap: anywhere; }
 .tbl tr:last-child td { border-bottom: 0; }
 .tbl tr:hover td { background: #FAFCFE; }
-.tbl .lenh b { font-weight: 600; }
-.tbl .lenh .sl { font-variant-numeric: tabular-nums; }
-.tbl .lenh .ty { color: var(--muted); }
-.tbl .lenh .mt { display: block; margin-top: 3px; color: var(--ink-2); line-height: 1.45; max-width: 90ch; }
+.tbl .sl { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tbl .moi { display: inline-block; margin-top: 2px; font-size: 10.5px; font-weight: 700; color: #B45309; background: var(--warn-bg); border-radius: 4px; padding: 0 4px; }
+.tbl .ct { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tbl .sub { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
+.tbl .nd b { font-weight: 600; }
 .tbl .t { white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tbl .t.dx { color: var(--dx); } .tbl .t.yc { color: var(--yc); } .tbl .t.ht { color: var(--ht); }
-.tbl .nv { color: var(--ink-2); overflow-wrap: anywhere; }
+.tbl .nv { color: var(--ink-2); font-size: 12px; }
 .tbl mark { background: #FEF08A; color: inherit; border-radius: 2px; }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .tbl thead, .tbl colgroup { display: none; }
   .tbl { table-layout: auto; }
-  .tbl tr { display: block; border-bottom: 1px solid var(--line); padding: 8px 4px; }
-  .tbl td { display: inline-block; border: 0; padding: 3px 8px; }
-  .tbl td.lenh { display: block; }
+  .tbl tr { display: block; border-bottom: 1px solid var(--line); padding: 6px 2px; }
+  .tbl td { display: inline-block; border: 0; padding: 2px 8px; }
+  .tbl td.nd, .tbl td.loi { display: block; }
+  .tbl td.e { display: none; }
   .tbl td[data-l]::before { content: attr(data-l) " "; font-weight: 400; color: var(--muted); }
 }
 
-.empty { padding: 48px 24px; text-align: center; color: var(--muted); }
+.empty { padding: 40px 24px; text-align: center; color: var(--muted); }
 .empty b { display: block; color: var(--ink); font-size: 15px; margin-bottom: 6px; }
 
-/* dang nhap */
+/* đăng nhập */
 .login { position: fixed; inset: 0; background: rgba(11,27,43,.92); display: none; align-items: center; justify-content: center; z-index: 50; padding: 16px; }
 .login.show { display: flex; }
 .login form { background: #fff; border-radius: 12px; padding: 26px; width: 100%; max-width: 360px; }
@@ -163,39 +159,30 @@ details.why p { color: var(--ink-2); font-size: 12px; line-height: 1.5; margin-t
 </header>
 
 <div class="wrap">
-  <aside class="panel side">
-    <h2>Dò lại sổ điều độ</h2>
-    <p class="note">Sửa lệnh trên Leader xong thì cho robot dò lại để xem lỗi đã hết chưa. Kết quả không gửi email.</p>
-
-    <button class="btn btn-main" id="btnXuat" type="button">Robot xuất Leader và dò
-      <small>15 ngày theo Ngày ĐX, có tra cổng cảng · khoảng 5–8 phút</small></button>
-
-    <input type="file" id="file" accept=".xls,.xlsx" hidden>
-    <div class="drop" id="drop" role="button" tabindex="0">
-      <b>Dò file Leader của bạn</b><br>Kéo file Sổ Điều độ (.xls) vào đây hoặc bấm để chọn · khoảng 2–4 phút
+  <section class="panel bar" aria-label="Dò lại sổ điều độ">
+    <div class="acts">
+      <button class="btn btn-main" id="btnXuat" type="button" title="Robot xuất Sổ Điều độ 15 ngày theo Ngày ĐX, dò lỗi và tra cổng cảng. Không gửi email.">Robot xuất Leader và dò<small>3–8 phút</small></button>
+      <button class="btn btn-alt" id="btnFile" type="button" title="Chọn hoặc kéo thả file Sổ Điều độ (.xls / .xlsx) vào bất kỳ đâu trên trang">Dò file Leader của bạn<small>kéo thả hoặc chọn</small></button>
+      <input type="file" id="file" accept=".xls,.xlsx" hidden>
     </div>
-
-    <div class="msg" id="msg"></div>
-
-    <div class="rail" id="rail" hidden>
-      <div class="rail-head"><b id="railTitle">Lần dò gần nhất</b><span id="railBy"></span></div>
+    <div class="prog" id="prog" hidden>
+      <span class="lbl" id="progLbl"></span>
       <ol class="steps" id="steps"></ol>
+      <span class="det" id="progDet"></span>
     </div>
-    <div class="robot" id="robot"></div>
-  </aside>
+    <span class="robot" id="robot"></span>
+  </section>
+  <div class="msg" id="msg"></div>
 
-  <main class="main">
-    <section class="panel sum" id="sum">
-      <div class="empty" style="width:100%"><b>Đang tải kết quả…</b></div>
-    </section>
-    <div class="groups" id="groups"></div>
-    <div class="tools" id="tools" hidden>
-      <input type="search" id="q" placeholder="Tìm số lệnh, số cont, biển số xe, khách hàng, NV…">
-      <button type="button" id="btnAll">Hiện tất cả mã</button>
-      <span class="count" id="count"></span>
-    </div>
-    <div id="blocks"></div>
-  </main>
+  <section class="panel sum" id="sum">
+    <div class="empty"><b>Đang tải kết quả…</b></div>
+  </section>
+  <div class="tools" id="tools" hidden>
+    <input type="search" id="q" placeholder="Tìm số lệnh, số cont, biển số xe, khách hàng, NV…">
+    <button type="button" id="btnAll">Bỏ lọc</button>
+    <span class="count" id="count"></span>
+  </div>
+  <div id="blocks"></div>
 </div>
 
 <div class="login" id="login">
@@ -218,7 +205,33 @@ const SESSION_KEY = "alc_session_token";            // dùng chung với dashboa
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-let TOKEN = "", RESULT = null, VERSION = "", REQ = null, timer = null, selCodes = null;
+// Logic từng mã, viết gọn (bản đầy đủ: tài liệu ATT-canh-bao-dieu-do-logic)
+const LOGIC = {
+  C1:  "Lệnh chạy cont chưa có số cont, còn dưới 8 giờ tới YC HT hoặc đã quá.",
+  K12: "Tuyến về H (hạ hàng xuất), đối chiếu giờ cont vào cổng cảng. Báo khi: cont đã vào cổng mà lệnh chưa HT · giờ HT lệch giờ vào cổng từ 2 giờ · đã HT trên 3 giờ mà cảng chưa ghi nhận · chưa HT, còn dưới 8 giờ tới YC HT mà cont chưa vào cổng (mọi điểm hạ).",
+  K19: "Tuyến lên H lấy tại Cát Lái, Giang Nam, Tân Cảng Hiệp Phước, SP-ITC, đối chiếu giờ cont ra cổng. Chưa HT và còn dưới 8 giờ tới YC HT: đã ra cổng từ 4 giờ → quên nhập HT; chưa ra cổng → nguy cơ trễ. Đã HT: HT trước giờ ra cổng, hoặc cảng không ghi nhận.",
+  R1:  "Tuyến về R (trả rỗng hàng nhập) chưa HT, còn dưới 8 giờ tới YC HT hoặc đã quá.",
+  Q1:  "Đã qua YC HT mà chưa nhập HT (tuyến về H / R xem K12 / R1).",
+  Q2:  "Lệnh HT trong 24 giờ qua, trễ hơn YC HT từ 30 phút.",
+  K01: "Tuyến lên: depot / cảng / ICD → kho, bãi. Tuyến về: ngược lại. Hàng H lấy / hạ tại cảng, ICD. Depot → depot, kho → kho là sai.",
+  K02: "Lệnh có cả tuyến lên và về phải cùng tài xế, xe, mooc, cont, booking; kho lên = kho về. Bỏ qua chuyển kho PG + trung chuyển (cắt mooc).",
+  K03: "Chặng sau của cont phải đi từ nơi chặng trước kết thúc (xét 60 ngày). Bỏ qua Bãi Đồng An ↔ P&G Đồng An / Becker và cont ALCU, CTCU.",
+  K04: "Hai chặng liền nhau của một cont (khác lệnh) phải cùng mooc, trừ khi nối ở bãi hoặc có lệnh dời cont. Mooc qua cổng cảng khác mooc trên lệnh cũng báo.",
+  K05: "Cùng tài xế, cùng xe kéo cont lên kho rồi kéo chính cont đó về trong 6 giờ, không chạy lệnh khác xen giữa, nhưng tách 2 số lệnh.",
+  K07: "Lấy / hạ ở khu xa (Hiệp Phước, Nhơn Trạch, Cái Mép, Phước An) phải có chuyến đến / rời khu trong 24 giờ.",
+  K08: "Số cont phải đúng dạng 4 chữ + 7 số và đúng số kiểm tra ISO. CTCU / ALCU chỉ cần đúng dạng.",
+  K09: "Thiếu tuyến về: tuyến lên đã HT từ 2 ngày mà chưa có tuyến về (trừ Hiệp Thành Phát và kho cắt mooc). Thiếu tuyến lên: hành trình bắt đầu bằng trung chuyển / tuyến về, sau 1 ngày.",
+  K10: "Lấy rỗng ghi tuyến lên thẳng P&G Đồng An – thực tế cắt mooc tại Bãi Đồng An.",
+  K11: "Tuyến lên kết thúc ở một điểm, ngay sau đó xe trung chuyển cont này từ điểm khác → tuyến lên ghi sai điểm đến.",
+  K13: "Cùng xe, cùng điểm đi – đến, 2 số lệnh, HT cách nhau dưới 30 phút. Không báo 2 cont 20' đi ghép.",
+  K14: "Biển số xe qua cổng cảng khác xe trên lệnh.",
+  K15: "Tuyến lên R hàng xuất phải có số booking.",
+  K16: "Cùng một số cont, các lệnh phải ghi cùng kích cỡ và kiểu cont.",
+  K17: "Lệnh đã HT thiếu mooc / cont theo loại lệnh (cắt đầu không xét).",
+  K18: "Ngày HT lớn hơn giờ dò – thường do gõ nhầm ngày / tháng.",
+};
+
+let TOKEN = "", RESULT = null, VERSION = "", REQ = null, timer = null, selCodes = null, REQ_WAS_BUSY = false;
 
 const getToken = () => { try { return sessionStorage.getItem(SESSION_KEY) || localStorage.getItem(SESSION_KEY) || ""; } catch (e) { return ""; } };
 const putToken = (t, keep) => { try { sessionStorage.setItem(SESSION_KEY, t); if (keep) localStorage.setItem(SESSION_KEY, t); } catch (e) {} };
@@ -262,41 +275,33 @@ function hhmm(ms) { const d = new Date(ms); return d.toLocaleTimeString("vi-VN",
 function renderReq(r, robotSeen, now) {
   REQ = r;
   const running = busy(r);
-  $("btnXuat").disabled = running; $("drop").setAttribute("aria-disabled", running);
-  $("drop").style.pointerEvents = running ? "none" : ""; $("drop").style.opacity = running ? .5 : "";
+  $("btnXuat").disabled = running; $("btnFile").disabled = running;
   const age = robotSeen ? Math.round((now - robotSeen) / 60000) : null;
   const rb = $("robot");
-  if (age == null) { rb.textContent = "Chưa thấy máy robot kết nối."; rb.className = "robot off"; }
-  else if (age > 3) { rb.textContent = `Máy robot không phản hồi từ ${age} phút trước – có thể máy đang tắt hoặc bị khoá màn hình.`; rb.className = "robot off"; }
-  else { rb.textContent = `Máy robot đang trực (kiểm tra lúc ${hhmm(robotSeen)}).`; rb.className = "robot"; }
-  if (!r) { $("rail").hidden = true; return; }
-  $("rail").hidden = false;
-  $("railTitle").textContent = running ? "Đang dò" : "Lần dò gần nhất";
-  $("railBy").textContent = `${r.byName || r.by} · ${hhmm(r.tao)}`;
-  const src = r.mode === "file" ? `Robot nhận file ${r.name || ""}` : "Robot xuất Leader 15 ngày";
-  const S = [
-    ["Đã gửi yêu cầu", ""],
-    ["Robot nhận việc", ""],
-    [src, ""],
-    ["Dò lệnh và tra cổng cảng", ""],
-    ["Có kết quả", ""],
-  ];
-  let at = 0, err = false;
+  if (age == null) { rb.textContent = "Chưa thấy máy robot kết nối"; rb.className = "robot off"; }
+  else if (age > 3) { rb.textContent = `Máy robot không phản hồi từ ${age} phút trước`; rb.className = "robot off"; rb.title = "Có thể máy đang tắt hoặc bị khoá màn hình."; }
+  else { rb.textContent = `Robot đang trực · ${hhmm(robotSeen)}`; rb.className = "robot"; rb.title = ""; }
+  if (!r) { $("prog").hidden = true; return; }
+  $("prog").hidden = false;
+  $("progLbl").textContent = (running ? "Đang dò" : "Lần gần nhất") + ` ${hhmm(r.tao)}`;
+  $("progLbl").title = `Gửi bởi ${r.byName || r.by} lúc ${hhmm(r.tao)}`;
+  const S = ["Gửi", "Robot nhận", r.mode === "file" ? "Nhận file" : "Xuất Leader", "Dò & tra cảng", "Kết quả"];
+  let at = 0, err = !!r.treo;
   const b = r.buoc || "";
   if (r.status === "cho") at = 1;
   else if (r.status === "dang_chay") at = /dò lệnh/i.test(b) ? 3 : 2;
   else if (r.status === "xong") at = 5;
   else if (r.status === "loi") { err = true; at = /dò lệnh/i.test(b) || r.mode === "file" ? 3 : 2; }
-  if (r.treo) { err = true; }
-  $("steps").innerHTML = S.map(([t], i) => {
-    let cls = i < at ? "done" : i === at ? (err ? "err" : "now") : "";
-    if (r.status === "xong") cls = "done";
-    let d = "";
-    if (i === at && (r.status === "cho" || r.status === "dang_chay")) d = r.treo ? "Quá 30 phút chưa xong – có thể robot bị kẹt. Gửi lại yêu cầu." : b;
-    if (err && i === at) d = r.treo ? "Quá 30 phút chưa xong – có thể robot bị kẹt. Gửi lại yêu cầu." : b;
-    if (i === 4 && r.status === "xong" && r.xong) d = `Xong lúc ${hhmm(r.xong)} · ${Math.max(1, Math.round((r.xong - r.tao) / 60000))} phút`;
-    return `<li class="${cls}">${esc(t)}${d ? `<span class="d">${esc(d)}</span>` : ""}</li>`;
+  $("steps").innerHTML = S.map((t, i) => {
+    const cls = r.status === "xong" || i < at ? "done" : i === at ? (err ? "err" : "now") : "";
+    return `<li class="${cls}"><span class="dot"></span><span class="t">${esc(t)}</span></li>`;
   }).join("");
+  let d;
+  if (r.treo) d = "Quá 30 phút chưa xong – có thể robot bị kẹt. Gửi lại yêu cầu.";
+  else if (r.status === "xong" && r.xong) d = `Xong ${hhmm(r.xong)} · ${Math.max(1, Math.round((r.xong - r.tao) / 60000))} phút`;
+  else d = b;
+  $("progDet").textContent = d; $("progDet").title = d;
+  $("progDet").style.color = err ? "var(--bad)" : "";
 }
 
 async function refresh() {
@@ -311,18 +316,17 @@ async function refresh() {
         try { RESULT = JSON.parse(r.ketqua); VERSION = r.version; renderResult(); }
         catch (e) { say("Kết quả robot gửi lên bị lỗi định dạng.", "bad"); }
       } else if (!r.version && !RESULT) renderEmpty();
-      if (r.req && r.req.status === "xong" && r.req.version === VERSION && REQ_WAS_BUSY) { say("Đã có kết quả mới.", "ok"); REQ_WAS_BUSY = false; }
+      if (r.req && r.req.status === "xong" && REQ_WAS_BUSY) { say("Đã có kết quả mới.", "ok"); REQ_WAS_BUSY = false; }
       if (r.req && r.req.status === "loi" && REQ_WAS_BUSY) { say("Robot báo lỗi: " + (r.req.buoc || ""), "bad"); REQ_WAS_BUSY = false; }
       if (busy(r.req)) REQ_WAS_BUSY = true;
     }
   } catch (e) { if (e.message !== "expired") say(e.message, "bad"); }
   timer = setTimeout(refresh, busy(REQ) ? 8000 : 60000);
 }
-let REQ_WAS_BUSY = false;
 
 async function send(data) {
   say("");
-  $("btnXuat").disabled = true;
+  $("btnXuat").disabled = true; $("btnFile").disabled = true;
   try {
     const r = await api("dd_request", data);
     if (!r.ok) { say(r.message, "bad"); if (r.req) renderReq(r.req, Date.now(), Date.now()); }
@@ -334,6 +338,7 @@ $("btnXuat").addEventListener("click", () => send({ mode: "xuat" }));
 
 function pickFile(f) {
   if (!f) return;
+  if (busy(REQ)) { say("Robot đang dò lượt trước – chờ xong rồi thử lại.", "bad"); return; }
   if (!/\.(xls|xlsx)$/i.test(f.name)) { say("Chỉ nhận file Sổ Điều độ Leader dạng .xls hoặc .xlsx.", "bad"); return; }
   if (f.size > 15 * 1024 * 1024) { say("File lớn hơn 15 MB – xuất khoảng ngày ngắn hơn rồi thử lại.", "bad"); return; }
   say("Đang tải file lên…");
@@ -342,33 +347,34 @@ function pickFile(f) {
   rd.onerror = () => say("Không đọc được file trên máy bạn.", "bad");
   rd.readAsDataURL(f);
 }
-const drop = $("drop");
-drop.addEventListener("click", () => $("file").click());
-drop.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+$("btnFile").addEventListener("click", () => $("file").click());
 $("file").addEventListener("change", e => { pickFile(e.target.files[0]); e.target.value = ""; });
-["dragenter", "dragover"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add("on"); }));
-["dragleave", "drop"].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove("on"); }));
-drop.addEventListener("drop", e => pickFile(e.dataTransfer.files[0]));
+// kéo thả file vào bất kỳ đâu trên trang
+let dragN = 0;
+document.addEventListener("dragenter", e => { e.preventDefault(); dragN++; $("btnFile").classList.add("on"); });
+document.addEventListener("dragover", e => e.preventDefault());
+document.addEventListener("dragleave", () => { if (--dragN <= 0) { dragN = 0; $("btnFile").classList.remove("on"); } });
+document.addEventListener("drop", e => { e.preventDefault(); dragN = 0; $("btnFile").classList.remove("on"); if (e.dataTransfer.files[0]) pickFile(e.dataTransfer.files[0]); });
 
 // ---------------- kết quả ----------------
 function renderEmpty() {
-  $("sum").innerHTML = `<div class="empty" style="width:100%"><b>Chưa có lần dò nào</b>Bấm “Robot xuất Leader và dò” hoặc tải file Leader lên để bắt đầu.</div>`;
-  $("groups").innerHTML = ""; $("blocks").innerHTML = ""; $("tools").hidden = true;
+  $("sum").innerHTML = `<div class="empty"><b>Chưa có lần dò nào</b>Bấm “Robot xuất Leader và dò” hoặc tải file Leader lên để bắt đầu.</div>`;
+  $("blocks").innerHTML = ""; $("tools").hidden = true;
 }
 
 function renderResult() {
   const R = RESULT, y = R.yeuCau || {};
   const nguon = y.mode === "file" ? `file ${y.name || R.nguon} do ${y.byName || y.by} tải lên` : `robot xuất ${R.nguon}`;
-  $("sum").innerHTML =
-    `<span class="when">Dò lúc ${esc(R.luc)}</span>` +
-    `<span class="meta">Ngày ĐX ${esc(R.khoang)} · ${Number(R.so_dong || 0).toLocaleString("vi-VN")} dòng lệnh · ${esc(nguon)}<br>${esc(R.trang_thai || "")}</span>` +
-    `<span class="tom">${esc(R.tom_tat || "")}</span>`;
   const g1 = R.nhom.filter(n => n.nhom.indexOf("1.") === 0), g3 = R.nhom.filter(n => n.nhom.indexOf("1.") !== 0);
-  const chip = n => `<button type="button" class="chip ${n.so ? "has" : "zero"} ${selCodes && selCodes.has(n.ma) ? "sel" : ""}" data-ma="${esc(n.ma)}" title="${esc(n.giai_thich)}"><span class="n">${n.so}</span>${esc(n.ma)} ${esc(n.ten)}</button>`;
-  $("groups").innerHTML =
-    `<section class="panel group"><h3>Cần xử lý</h3><div class="chips">${g1.map(chip).join("")}</div></section>` +
-    `<section class="panel group g3"><h3>Nhập sai / thiếu</h3><div class="chips">${g3.map(chip).join("")}</div></section>`;
-  $("groups").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
+  const chip = n => `<button type="button" class="chip ${n.so ? "has" : "zero"} ${selCodes && selCodes.has(n.ma) ? "sel" : ""}" data-ma="${esc(n.ma)}" title="${esc(LOGIC[n.ma] || n.giai_thich)}"><span class="n">${n.so}</span>${esc(n.ma)} ${esc(n.ten)}</button>`;
+  const none = arr => arr.every(n => !n.so) ? `<span class="meta">Không có lỗi</span>` : "";
+  $("sum").innerHTML =
+    `<div class="line"><span class="when">Dò lúc ${esc(R.luc)}</span>` +
+    `<span class="meta">Ngày ĐX ${esc(R.khoang)} · ${Number(R.so_dong || 0).toLocaleString("vi-VN")} dòng lệnh · ${esc(nguon)}</span></div>` +
+    `<div class="st">${esc(R.trang_thai || "")}</div>` +
+    `<div class="chips-row"><h3>Cần xử lý</h3><div class="chips">${g1.map(chip).join("")}${none(g1)}</div></div>` +
+    `<div class="chips-row g3"><h3>Nhập sai / thiếu</h3><div class="chips">${g3.map(chip).join("")}${none(g3)}</div></div>`;
+  $("sum").querySelectorAll(".chip").forEach(b => b.addEventListener("click", () => {
     const ma = b.dataset.ma;
     if (!selCodes) selCodes = new Set();
     selCodes.has(ma) ? selCodes.delete(ma) : selCodes.add(ma);
@@ -382,10 +388,16 @@ function renderResult() {
 function hl(text, q) {
   const s = esc(text);
   if (!q) return s;
-  const i = s.toLowerCase().indexOf(esc(q).toLowerCase());
-  return i < 0 ? s : s.slice(0, i) + "<mark>" + s.slice(i, i + esc(q).length) + "</mark>" + s.slice(i + esc(q).length);
+  const qq = esc(q), i = s.toLowerCase().indexOf(qq.toLowerCase());
+  return i < 0 ? s : s.slice(0, i) + "<mark>" + s.slice(i, i + qq.length) + "</mark>" + s.slice(i + qq.length);
 }
-
+// Bỏ phần lặp lại xe / tuyến trong câu lỗi (đã có ở cột Nội dung lệnh)
+function gonLoi(d) {
+  let t = String(d.mo_ta || "");
+  const tuyen = `${d.di} → ${d.den}`;
+  if (d.xe) t = t.replace(` (xe ${d.xe}, ${tuyen})`, "").replace(` · xe ${d.xe} → ${d.den}`, "");
+  return t.split(" · ").filter(p => p !== `xe ${d.xe}` && p !== tuyen).join(" · ");
+}
 // "03/12/2026 19:09" -> "03/12 19:09" (năm xem khi rê chuột)
 const ngan = v => v ? esc(String(v).slice(0, 5) + " " + String(v).slice(11)) : "";
 
@@ -397,21 +409,27 @@ function renderBlocks() {
     const rows = R.dong.filter(d => d.ma === n.ma && (!q || fields(d).indexOf(q) >= 0));
     if (!rows.length) return "";
     shown += rows.length;
-    const tr = rows.map(d => `<tr>
-      <td class="lenh"><b>${hl(d.khach, q)}</b> · <span class="sl">${hl(d.so_lenh, q)}</span> <span class="ty">${esc(d.loai)}</span>${d.moi ? ' <b style="color:#B45309">mới</b>' : ""}
-        <span class="mt">${hl(d.mo_ta, q)}</span></td>
+    const tr = rows.map(d => {
+      const xe = [d.xe && "xe " + d.xe, d.mooc && "mooc " + d.mooc].filter(Boolean).join(" · ");
+      return `<tr>
+      <td><span class="sl">${hl(d.so_lenh, q)}</span>${d.moi ? '<br><span class="moi">mới</span>' : ""}</td>
+      <td data-l="Cont" class="${d.cont ? "" : "e"}"><span class="ct">${d.cont ? hl(d.cont, q) : '<span class="sub">–</span>'}</span></td>
+      <td class="nd"><b>${hl(d.khach, q)}</b> · ${esc(d.loai)}<span class="sub">${hl(xe, q)}</span><span class="sub">${hl(d.di, q)} → ${hl(d.den, q)}</span></td>
+      <td class="loi">${hl(gonLoi(d), q)}</td>
       <td class="t dx" data-l="ĐX" title="${esc(d.dx)}">${ngan(d.dx)}</td>
       <td class="t yc" data-l="YC HT" title="${esc(d.yc)}">${ngan(d.yc)}</td>
-      <td class="t ht" data-l="HT" title="${esc(d.ht)}">${ngan(d.ht)}</td>
+      <td class="t ht${d.ht ? "" : " e"}" data-l="HT" title="${esc(d.ht)}">${ngan(d.ht)}</td>
       <td class="nv" data-l="Tạo:">${hl(d.nv, q)}</td>
-      <td class="nv" data-l="HT:">${hl(d.nv_ht, q)}</td></tr>`).join("");
-    return `<section class="panel block"><div class="block-h"><div class="block-head-wrap">
-        <span class="code">${esc(n.ma)}</span><span class="t">${esc(n.ten)}</span><span class="k">${rows.length}${rows.length !== n.so ? " / " + n.so : ""} dòng</span>
-        <details class="why"><summary>Mã này kiểm tra gì?</summary><p>${esc(n.giai_thich)}</p></details></div></div>
-      <table class="tbl"><colgroup><col><col class="c-t"><col class="c-t"><col class="c-t"><col class="c-nv"><col class="c-nv"></colgroup><thead><tr><th>Lệnh · lỗi</th><th>Ngày ĐX</th><th>YC HT</th><th>Ngày HT</th><th>NV tạo lệnh</th><th>NV hoàn thành</th></tr></thead>
+      <td class="nv${d.nv_ht ? "" : " e"}" data-l="HT:">${hl(d.nv_ht, q)}</td></tr>`;
+    }).join("");
+    return `<section class="panel block"><div class="block-h">
+        <div class="row1"><span class="code">${esc(n.ma)}</span><span class="t">${esc(n.ten)}</span><span class="k">${rows.length}${rows.length !== n.so ? " / " + n.so : ""} dòng</span></div>
+        <div class="logic"><b>Logic:</b> ${esc(LOGIC[n.ma] || n.giai_thich)}</div></div>
+      <table class="tbl"><colgroup><col class="c-sl"><col class="c-ct"><col class="c-nd"><col><col class="c-t"><col class="c-t"><col class="c-t"><col class="c-nv"><col class="c-nv"></colgroup>
+      <thead><tr><th>Số lệnh</th><th>Số cont</th><th>Nội dung lệnh</th><th>Lỗi</th><th>Ngày ĐX</th><th>YC HT</th><th>Ngày HT</th><th>NV tạo lệnh</th><th>NV hoàn thành</th></tr></thead>
       <tbody>${tr}</tbody></table></section>`;
   }).join("");
-  $("blocks").innerHTML = html || `<div class="panel empty" style="margin-top:14px"><b>${q || selCodes ? "Không có dòng nào khớp" : "Không còn lỗi nào"}</b>${q || selCodes ? "Xoá ô tìm kiếm hoặc bấm “Hiện tất cả mã”." : "Lần dò này không phát hiện vấn đề."}</div>`;
+  $("blocks").innerHTML = html || `<div class="panel empty" style="margin-top:10px"><b>${q || selCodes ? "Không có dòng nào khớp" : "Không còn lỗi nào"}</b>${q || selCodes ? "Xoá ô tìm kiếm hoặc bấm “Bỏ lọc”." : "Lần dò này không phát hiện vấn đề."}</div>`;
   $("count").textContent = `${shown} dòng`;
 }
 $("q").addEventListener("input", () => RESULT && renderBlocks());

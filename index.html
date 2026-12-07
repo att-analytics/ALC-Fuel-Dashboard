@@ -463,6 +463,10 @@ details.card[open] > summary::before { content: "▾ "; }
 .qt-table .qt-stick1 { position: sticky; left: 34px; z-index: 13; background: #fff; box-shadow: 1px 0 0 var(--line); }
 .qt-table th.qt-stick0, .qt-table th.qt-stick1 { background: #F8FAFC; z-index: 14; }
 .qt-table tfoot .qt-stick0, .qt-table tfoot .qt-stick1 { background: var(--brand-50); z-index: 14; }
+.qt-table td.qt-rut { color: var(--bad); font-weight: 700; }
+.qt-do-add { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 10px 12px; background: #F8FAFC; border: 1px dashed var(--line-2); border-radius: 8px; margin-bottom: 10px; font-size: 12.5px; }
+.qt-do-add select, .qt-do-add input { font: inherit; padding: 5px 7px; border: 1px solid var(--line-2); border-radius: 5px; background: #fff; }
+.qt-nw td { white-space: nowrap; }
 
     </style>
 </head>
@@ -515,7 +519,6 @@ details.card[open] > summary::before { content: "▾ "; }
                     <div class="sub-nav-item" onclick="switchTab('exec_report', this)">Báo cáo tổng quan</div>
                     <div class="sub-nav-item" onclick="switchTab('leader_year', this)">Báo cáo theo tháng</div>
                     <div class="sub-nav-item" onclick="switchTab('leader_week', this)">Báo cáo theo tuần</div>
-                    <div class="sub-nav-item" onclick="location.href='dieu-do.html'" title="Mở trang Kiểm tra điều độ">Kiểm tra điều độ ↗</div>
                 </div>
             </div>
             <div class="acc-group open" id="acc-fuel">
@@ -529,16 +532,25 @@ details.card[open] > summary::before { content: "▾ "; }
                     <div class="sub-nav-item" onclick="switchTab('norm', this)">Định mức &amp; hao phí</div>
                 </div>
             </div>
+            <div class="acc-group open" id="acc-dieudo">
+                <div class="acc-header" onclick="document.getElementById('acc-dieudo').classList.toggle('open')">
+                    <span>Sổ điều độ</span><span class="acc-chevron">▾</span>
+                </div>
+                <div class="acc-body">
+                    <div class="sub-nav-item" onclick="location.href='dieu-do.html'" title="Mở trang Kiểm tra sổ điều độ">Kiểm tra sổ điều độ ↗</div>
+                </div>
+            </div>
             <div class="acc-group open" id="acc-ketoan" style="display:none;">
                 <div class="acc-header" onclick="document.getElementById('acc-ketoan').classList.toggle('open')">
                     <span>Kế toán</span><span class="acc-chevron">▾</span>
                 </div>
                 <div class="acc-body">
-                    <div class="sub-nav-item" onclick="switchTab('ketoan_qt', this)">Quyết toán dầu</div>
+                    <div class="sub-nav-item" onclick="switchTab('ketoan_qt', this)">Quyết toán dầu đội 1</div>
                     <div class="sub-nav-item" onclick="switchTab('cost_salary', this)">Lương tài xế</div>
                 </div>
             </div>
-            <div class="acc-group open" id="acc-cost">
+            <!-- Chi phí vận hành: tạm ẩn (07/12/2026), mở lại khi các trang xây dựng xong -->
+            <div class="acc-group open" id="acc-cost" style="display:none;">
                 <div class="acc-header" onclick="document.getElementById('acc-cost').classList.toggle('open')">
                     <span>Chi phí vận hành</span><span class="acc-chevron">▾</span>
                 </div>
@@ -907,6 +919,13 @@ details.card[open] > summary::before { content: "▾ "; }
         </div>
 
         <div id="ketoan-content-wrapper" style="display:none;"><div id="qtRoot"></div></div>
+        <div id="dieudo-content-wrapper" style="display:none;">
+            <div class="card placeholder-card">
+                <div class="section-heading">Sổ điều độ</div>
+                <div class="chart-note">Đối chiếu sổ điều độ với lệnh Leader: robot tải lại Leader và dò lỗi, hoặc tải file Leader lên để kiểm tra.</div>
+                <button class="alc-btn-primary" onclick="location.href='dieu-do.html'">Mở Kiểm tra sổ điều độ ↗</button>
+            </div>
+        </div>
 
         <div id="cost-content-wrapper" style="display:none;">
             <div id="panelSalary" class="cost-panel">
@@ -1007,7 +1026,7 @@ details.card[open] > summary::before { content: "▾ "; }
                     <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Tài khoản (ID) *</label><input id="new-user-id" type="text" placeholder="Nhập ID mới"></div>
                     <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Mật khẩu *</label><input id="new-user-pw" type="password" placeholder="Tối thiểu 8 ký tự" autocomplete="new-password"></div>
                     <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Họ tên / bộ phận</label><input id="new-user-name" type="text" placeholder="Nhập tên hoặc bộ phận"></div>
-                    <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Quyền hạn</label><select id="new-user-role"><option value="Viewer">Người xem (Viewer)</option><option value="KeToan">Kế toán</option><option value="Leader">Leader – trưởng đội (duyệt quyết toán dầu)</option><option value="Admin">Quản trị viên (Admin)</option></select></div>
+                    <div><label style="font-size:11px; font-weight:600; color:#64748B; display:block; margin-bottom:4px;">Quyền hạn</label><select id="new-user-role"><option value="Viewer">Người xem (Viewer)</option><option value="DieuDo">Điều độ (chỉ Sổ điều độ)</option><option value="KeToan">Kế toán</option><option value="Leader">Lead ATT (gần như Admin, trừ quản lý tài khoản)</option><option value="Admin">Quản trị viên (Admin)</option></select></div>
                     <button class="alc-btn-primary" onclick="addAlcUser()">Tạo tài khoản</button>
                 </div>
             </div>
@@ -1355,7 +1374,8 @@ const TAB_META = {
     year_overview: ["Nhiên liệu · Xe lương chuyến", "Tổng quan theo tháng", "Quãng đường, tiêu thụ và suất tiêu hao nhiên liệu theo kỳ lương."],
     week_overview: ["Nhiên liệu · Xe lương chuyến", "Tổng quan theo tuần", "Quãng đường, tiêu thụ và suất tiêu hao nhiên liệu theo tuần."],
     reconcile: ["Nhiên liệu · Xe lương chuyến", "Đối soát đổ dầu", "Đối chiếu từng lần đổ dầu thanh toán qua Dibee với lượng dầu cảm biến GPS ghi nhận vào bình, theo từng xe từng ngày."],
-    ketoan_qt: ["Kế toán", "Quyết toán dầu", "Quyết toán dầu hằng kỳ cho xe Lương chuyến: số liệu GPS / Dibee / Leader tự điền, Kế toán và Leader điền định mức quyết toán, Leader duyệt, Kế toán chốt kỳ và xuất Excel theo mẫu."],
+    ketoan_qt: ["Kế toán", "Quyết toán dầu đội 1", "Quyết toán dầu hằng kỳ cho xe Lương chuyến: số liệu GPS / Dibee / Leader tự điền, Kế toán và Lead ATT điền định mức quyết toán, Lead ATT duyệt, Kế toán chốt kỳ và xuất Excel theo mẫu."],
+    dieudo_home: ["Sổ điều độ", "Sổ điều độ", "Kiểm tra sổ điều độ so với lệnh Leader."],
     cost_salary: ["Kế toán", "Lương tài xế", "Tạm tính thu nhập tài xế theo chính sách lương và dữ liệu lệnh Leader (đang chuẩn bị)."],
     fuel_price: ["Chi phí vận hành", "Giá dầu thị trường", "Giá DO 0,05S theo giá chuẩn Petrolimex vùng 1, đối chiếu giá trần Bộ Công Thương, các nhà bán lẻ và giá ALC thực trả tại trạm (Dibee)."],
     cost_calc: ["Chi phí vận hành", "Tính cost vận chuyển", "Ước tính chi phí một chuyến: dầu, lương, BOT, hao mòn và chi phí khác (đang chuẩn bị)."],
@@ -1814,10 +1834,16 @@ function applyUserPermissions(user) {
     const lo = document.getElementById("btnExecLogout");
     if (lo) { lo.innerText = `Đăng xuất (${user.id})`; lo.title = `${user.name || user.id} · bấm để đăng xuất`; }
     const isAdmin = user.role === "Admin";
+    const adminLike = isAdmin || user.role === "Leader";   // Lead ATT: gần như Admin, trừ quản lý tài khoản
+    const dieuDo = user.role === "DieuDo";
     showPerfChip(isAdmin && !EMBED_MODE);
+    ['acc-leader', 'acc-fuel'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = dieuDo ? 'none' : ''; });
+    const chk = document.getElementById("nav-check-label"); if (chk) chk.style.display = dieuDo ? 'none' : '';
+    const badge = document.getElementById("badgeInfo"); if (badge) badge.style.visibility = dieuDo ? 'hidden' : '';
+    if (dieuDo && CURRENT_TAB !== 'dieudo_home' && CURRENT_TAB !== 'user_admin') switchTab('dieudo_home', document.querySelector('#acc-dieudo .sub-nav-item'));
     document.getElementById("nav-admin-item").style.display = "block";
     document.getElementById("nav-admin-label").innerText = isAdmin ? "Quản lý tài khoản" : "Đổi mật khẩu";
-    document.getElementById("nav-import-label").style.display = isAdmin && !OFFLINE_INITIAL_PAYLOAD ? "block" : "none";
+    document.getElementById("nav-import-label").style.display = adminLike && !OFFLINE_INITIAL_PAYLOAD ? "block" : "none";
     const kt = document.getElementById("acc-ketoan");
     if (kt) kt.style.display = qtCanSee(user.role) && !OFFLINE_INITIAL_PAYLOAD ? "block" : "none";
     renderUserTable();
@@ -2294,11 +2320,12 @@ function switchTabImpl(tabName, el) {
 
     document.getElementById('check-content-wrapper').style.display = tabName === 'data_check' ? 'block' : 'none';
     document.getElementById('ketoan-content-wrapper').style.display = tabName === 'ketoan_qt' ? 'block' : 'none';
-    if (tabName === 'ketoan_qt') {
+    document.getElementById('dieudo-content-wrapper').style.display = tabName === 'dieudo_home' ? 'block' : 'none';
+    if (tabName === 'ketoan_qt' || tabName === 'dieudo_home') {
         ['report-content-wrapper', 'admin-content-wrapper', 'import-content-wrapper', 'cost-content-wrapper', 'exec-content-wrapper'].forEach(id => { document.getElementById(id).style.display = 'none'; });
         document.body.classList.remove('on-exec');
         if (EXEC_PRESENT) toggleExecPresent(false);
-        openQuyetToan();
+        if (tabName === 'ketoan_qt') openQuyetToan();
         return;
     }
     document.getElementById('exec-content-wrapper').style.display = tabName === 'exec_report' ? 'block' : 'none';
@@ -2400,7 +2427,7 @@ function switchTabImpl(tabName, el) {
 }
 
 function renderAll() {
-    if (CURRENT_TAB === 'user_admin') return;
+    if (CURRENT_TAB === 'user_admin' || CURRENT_TAB === 'ketoan_qt' || CURRENT_TAB === 'dieudo_home') return;
     if (!YEAR_DATA.length && !WEEK_DATA.length && !LEADER_ORDERS.length) return;
     if (CURRENT_TAB === 'exec_report') { renderExecReport(); return; }
 
@@ -3672,7 +3699,7 @@ let FUEL_PRICE_ROWS = [], FUEL_SOURCES = FUEL_OFFICIAL_ORDER.slice(), FUEL_LOADE
 const fpTime = s => { const m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})(?: (\d{2}):(\d{2}))?/); return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0)) : null; };
 const fpDmy = d => `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
 const fpHm = d => `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-const fpIsAdmin = () => CURRENT_SESSION_AUTH?.role === 'Admin';
+const fpIsAdmin = () => ['Admin', 'Leader'].indexOf(CURRENT_SESSION_AUTH?.role) >= 0;
 
 async function openFuelPricePage() {
     document.getElementById('fpAdminCard').style.display = fpIsAdmin() ? 'block' : 'none';
@@ -4457,14 +4484,16 @@ function renderExecMonthCompare(RC, curKy, cutDate, opt) {
 }
 
 // =====================================================================
-//  MỤC KẾ TOÁN – QUYẾT TOÁN DẦU (trang web)
+//  MỤC KẾ TOÁN – QUYẾT TOÁN DẦU ĐỘI 1 (trang web)
 //  Máy chủ: apps-script/KeToan.gs (action qt_*). Dữ liệu: Google Sheet "ATT-Kế toán".
 //  Xuất Excel theo mẫu "Báo cáo tiêu hao nhiên liệu T10-26" (trình duyệt tự tạo file .xlsx, không cần thư viện ngoài).
 // =====================================================================
 const QT_RUT = { PENDING: 'Chưa duyệt', KEEP: 'Tính vào tiêu thụ', EXCLUDE: 'Loại khỏi tiêu thụ' };
-const QT_ROLE_LABEL = { Admin: 'Quản trị viên', Viewer: 'Người xem', KeToan: 'Kế toán', Leader: 'Leader (trưởng đội)' };
+const QT_ROLE_LABEL = { Admin: 'Quản trị viên', Viewer: 'Người xem', KeToan: 'Kế toán', Leader: 'Lead ATT', DieuDo: 'Điều độ' };
+const QT_DO_ADD = ['Đổ ngoài hệ thống', 'Ghi phiếu'];
 const QT_KT_ROLES = ['Admin', 'KeToan', 'Leader'];
-let QT = { ky: '', data: null, list: null, pending: {}, rutPending: {}, busy: false, detail: false };
+let QT = { ky: '', data: null, list: null, pending: {}, rutPending: {}, doPending: {}, doAdd: [], doRemove: {}, busy: false, detail: false };
+const qtDirtyCount = () => Object.keys(QT.pending).length + Object.keys(QT.rutPending).length + Object.keys(QT.doPending).length + QT.doAdd.length + Object.keys(QT.doRemove).length;
 
 // ---------- định dạng ----------
 const qtNum = v => { if (v === null || v === undefined || v === '') return null; if (typeof v === 'number') return isFinite(v) ? v : null; const n = Number(String(v).replace(/\s/g, '').replace(',', '.')); return isFinite(n) ? n : null; };
@@ -4503,7 +4532,7 @@ async function openQuyetToan() {
     const root = document.getElementById('qtRoot');
     if (!root) return;
     const role = (typeof CURRENT_SESSION_AUTH !== 'undefined' && CURRENT_SESSION_AUTH && CURRENT_SESSION_AUTH.role) || '';
-    if (!qtCanSee(role)) { root.innerHTML = `<div class="card placeholder-card"><div class="section-heading">Không có quyền</div><div class="chart-note">Mục Kế toán dành cho tài khoản Kế toán, Leader và Admin.</div></div>`; return; }
+    if (!qtCanSee(role)) { root.innerHTML = `<div class="card placeholder-card"><div class="section-heading">Không có quyền</div><div class="chart-note">Mục Kế toán dành cho tài khoản Kế toán, Lead ATT và Admin.</div></div>`; return; }
     if (!QT.list) {
         root.innerHTML = `<div class="card"><div class="chart-note" style="margin:0;">Đang tải danh sách kỳ…</div></div>`;
         const res = await callApi('qt_list');
@@ -4522,8 +4551,8 @@ function qtKyOptions() {
 }
 
 async function qtLoad(ky) {
-    if (Object.keys(QT.pending).length && !confirm('Có thay đổi chưa lưu. Bỏ các thay đổi đó?')) { qtRender(); return; }
-    QT.ky = ky; QT.pending = {}; QT.rutPending = {};
+    if (qtDirtyCount() && !confirm('Có thay đổi chưa lưu. Bỏ các thay đổi đó?')) { qtRender(); return; }
+    QT.ky = ky; qtClearPending();
     qtRender(true);
     const res = await callApi('qt_get', { ky });
     QT.data = res && res.ok ? res : { ok: false, message: (res && res.message) || 'Lỗi tải dữ liệu.' };
@@ -4546,13 +4575,15 @@ async function qtRun(action, extra, confirmText) {
     try { res = await callApi(action, Object.assign({ ky: QT.ky }, extra || {})); }
     catch (e) { res = { ok: false, message: e.message }; }
     QT.busy = false;
-    if (res && res.ok && res.rows !== undefined) { QT.data = res; QT.pending = {}; QT.rutPending = {}; }
+    if (res && res.ok && res.rows !== undefined) { QT.data = res; qtClearPending(); }
     if (res && res.ok && action !== 'qt_config_save') { const k = (QT.list.kys || []).find(x => x.ky === QT.ky); const st = res.info ? res.info.status : ''; if (k) k.status = st; else QT.list.kys.push({ ky: QT.ky, status: st }); }
     if (res && res.ok && action === 'qt_config_save') QT.data.config = res.config;
     qtRender();
     qtMsg(res);
     return res;
 }
+
+function qtClearPending() { QT.pending = {}; QT.rutPending = {}; QT.doPending = {}; QT.doAdd = []; QT.doRemove = {}; }
 
 // ---------- hiển thị ----------
 function qtRows() {
@@ -4594,8 +4625,8 @@ function qtRender(loading) {
     if (!d.ok) { root.innerHTML = html + `<div class="card"><div class="qt-msg err" style="display:block;">${qtEsc(d.message)}</div></div>`; return; }
     if (!exists) {
         root.innerHTML = html + `<div class="card placeholder-card"><div class="section-heading">Kỳ ${qtEsc(QT.ky)} chưa có bản quyết toán</div>
-            <div class="chart-note">Bấm <b>Tạo bản nháp</b>: hệ thống lấy số liệu GPS (tồn đầu, lít đổ, lít rút, tồn cuối, km), Dibee (lít đổ, ĐGBQ), Leader (tài xế, km tuyến H) và Data box (ĐM lý thuyết) của các xe Lương chuyến, rồi chụp lại để xuất file về sau không đổi.</div>
-            <ul class="plain-list"><li>Kế toán / Leader điền <b>ĐM quyết toán</b>; Leader điền <b>Duyệt mức QT</b>.</li><li>Duyệt từng lần <b>rút dầu</b>: tính vào tiêu thụ hay loại khỏi tiêu thụ.</li><li>Kế toán <b>chốt kỳ</b> rồi <b>xuất Excel</b> theo mẫu tháng 10.</li></ul></div>`;
+            <div class="chart-note">Bấm <b>Tạo bản nháp</b>: hệ thống lấy số liệu GPS (tồn đầu, lít đổ, lít rút, tồn cuối, km), Dibee (lít đổ, ĐGBQ), Leader (tài xế) và Data box (ĐM lý thuyết) của các xe Lương chuyến, rồi chụp lại để xuất file về sau không đổi.</div>
+            <ul class="plain-list"><li>Kế toán / Lead ATT điền <b>ĐM quyết toán</b>; Lead ATT điền <b>Duyệt mức QT</b>.</li><li>Duyệt từng lần <b>rút dầu</b>; xử lý các ngày <b>lệch đổ dầu Dibee − GPS</b> (đổ ngoài hệ thống, ghi phiếu…).</li><li>Kế toán <b>chốt kỳ</b> rồi <b>xuất Excel</b> theo mẫu tháng 10.</li></ul></div>`;
         return;
     }
     const rows = qtRows(), cfg = qtCfg(), info = d.info;
@@ -4610,7 +4641,7 @@ function qtRender(loading) {
         <div class="kpi-card ${rutPend ? 'st-warn' : 'st-good'}"><div class="kpi-title">Lần rút dầu chưa duyệt</div><div class="kpi-val">${rutPend}<small>/ ${(d.rut || []).length}</small></div><div class="kpi-sub">${qtF(tot('rut'), 1)} L rút (GPS) · ${qtF(tot('rutLoai'), 1)} L loại khỏi tiêu thụ</div></div>
     </div>`;
     if (info.thieuGps) html += `<div class="qt-msg warn" style="display:block;">Xe Lương chuyến không có số liệu GPS trong kỳ: ${qtEsc(info.thieuGps)}.</div>`;
-    html += qtTableHtml(rows, cfg, locked, can) + qtRutHtml(d.rut || [], locked, can) + qtLogHtml(d.log || []) + (can.config ? qtConfigHtml(d.config || {}) : '');
+    html += qtTableHtml(rows, cfg, locked, can) + qtRutHtml(d.rut || [], locked, can) + qtDoHtml(d.dos || [], rows, locked, can) + qtLogHtml(d.log || []) + (can.config ? qtConfigHtml(d.config || {}) : '');
     root.innerHTML = html;
 }
 
@@ -4623,7 +4654,8 @@ function qtTableHtml(rows, cfg, locked, can) {
         : `<span>${type === 'num' ? qtF(r[f], 2) : qtEsc(r[f] || '')}</span>`;
     const D = QT.detail;
     const body = rows.map(r => {
-        const gap = (qtNum(r.doDibee) || 0) - (qtNum(r.doGps) || 0);
+        const bs = qtNum(r.doBoSung) || 0;
+        const gap = (qtNum(r.doDibee) || 0) + bs - (qtNum(r.doGps) || 0);
         const gapBad = Math.abs(gap) > Math.max(5, 0.03 * (qtNum(r.doGps) || 0));
         const qt = qtNum(r.dmQT), du = qtNum(r.duyet);
         const lech = qt !== null && du !== null && Math.abs(qt - du) > cfg.lechQT;
@@ -4634,10 +4666,9 @@ function qtTableHtml(rows, cfg, locked, can) {
             <td class="plate qt-stick1">${qtEsc(r.plate)}<div class="qt-sub">${qtEsc(r.dongXe)}${Number(r.segs) > 1 || r.from !== QT.data.period.from || r.to !== QT.data.period.to ? ` · ${qtDmy(r.from).slice(0, 5)}→${qtDmy(r.to).slice(0, 5)}` : ''}</div></td>
             <td${drvNote}>${inp(r, 'driver', 135, ed)}</td>
             <td class="num">${qtF(r.km)}</td>
-            <td class="num">${qtF(r.kmH)}${Number(r.kmHThieu) ? `<div class="qt-sub warn" title="Lệnh tuyến H chưa có km (cột QĐ chuẩn KT)">${r.kmHThieu} lệnh thiếu km</div>` : ''}</td>
-            ${D ? `<td class="num">${qtF(r.dau, 1)}</td><td class="num">${qtF(r.doGps, 1)}</td><td class="num">${qtF(r.doDibee, 1)}</td>` : ''}
-            <td class="num ${gapBad ? 'qt-bad' : 'txt-muted'}" title="Đổ Dibee ${qtF(r.doDibee, 1)} L − đổ GPS ${qtF(r.doGps, 1)} L">${qtF(gap, 1)}</td>
-            <td class="num">${qtF(r.rut, 1)}${qtNum(r.rutLoai) ? `<div class="qt-sub">loại ${qtF(r.rutLoai, 1)}</div>` : ''}</td>
+            ${D ? `<td class="num">${qtF(r.dau, 1)}</td><td class="num">${qtF(r.doGps, 1)}</td><td class="num">${qtF(r.doDibee, 1)}${bs ? `<div class="qt-sub">+${qtF(bs, 1)} bổ sung</div>` : ''}</td>` : ''}
+            <td class="num ${gapBad ? 'qt-bad' : 'txt-muted'}" title="Đổ Dibee ${qtF(r.doDibee, 1)} L${bs ? ` + bổ sung ${qtF(bs, 1)} L` : ''} − đổ GPS ${qtF(r.doGps, 1)} L">${qtF(gap, 1)}${bs ? '<div class="qt-sub">có bổ sung</div>' : ''}</td>
+            <td class="num ${qtNum(r.rut) > 0 ? 'qt-rut' : ''}">${qtF(r.rut, 1)}${qtNum(r.rutLoai) ? `<div class="qt-sub">loại ${qtF(r.rutLoai, 1)}</div>` : ''}</td>
             ${D ? `<td class="num">${qtF(r.ton, 1)}</td>` : ''}
             <td class="num strong">${qtF(r.tieuThu, 1)}</td>
             <td class="num strong ${over ? 'qt-bad' : ''}">${qtF(r.dmTT, 2)}</td>
@@ -4648,7 +4679,7 @@ function qtTableHtml(rows, cfg, locked, can) {
             <td class="num strong ${r.tien > 0 ? 'qt-bad' : ''}">${qtF(r.tien)}${r.tamTinh && r.tien ? '<div class="qt-sub">tạm tính</div>' : ''}</td>
             ${cfg.thuongApDung ? `<td class="num">${qtF(r.thuong)}</td>` : ''}
             <td>${ed ? `<select class="qt-in${pend(r.key, 'phanLoai')}" data-key="${qtEsc(r.key)}" data-f="phanLoai" onchange="qtEdit(this)"><option value=""></option>${pl.concat(r.phanLoai && pl.indexOf(r.phanLoai) < 0 ? [r.phanLoai] : []).map(p => `<option ${p === r.phanLoai ? 'selected' : ''}>${qtEsc(p)}</option>`).join('')}</select>` : qtEsc(r.phanLoai || '')}</td>
-            <td>${inp(r, 'note', 180, ed)}</td>
+            <td>${inp(r, 'note', 200, ed)}</td>
             <td>${inp(r, 'ghiChu', 160, ed)}</td>
         </tr>`;
     }).join('');
@@ -4656,12 +4687,12 @@ function qtTableHtml(rows, cfg, locked, can) {
     const km = S('km');
     return `<div class="card">
         <div class="card-head"><div><div class="section-heading">Bảng quyết toán dầu</div>
-        <div class="chart-note" style="margin-bottom:0;">Tiêu thụ = tồn đầu + đổ GPS − tồn cuối − rút được loại. Lít vượt = tiêu thụ − Duyệt mức QT × km / 100 (chưa duyệt: tạm tính theo ĐM quyết toán, rồi ĐM lý thuyết). Tiền trừ = lít vượt × ĐGBQ. ${ap ? '' : '<b>Duyệt mức QT</b> do Leader điền.'}</div></div>
+        <div class="chart-note" style="margin-bottom:0;">Tiêu thụ = tồn đầu + đổ GPS − tồn cuối − rút được loại. Lít vượt = tiêu thụ − Duyệt mức QT × km / 100 (chưa duyệt: tạm tính theo ĐM quyết toán, rồi ĐM lý thuyết). Tiền trừ = lít vượt × ĐGBQ. ${ap ? '' : '<b>Duyệt mức QT</b> do Lead ATT điền.'}</div></div>
         <div class="legend-inline"><label style="cursor:pointer;"><input type="checkbox" ${D ? 'checked' : ''} onchange="QT.detail=this.checked;qtRender()"> Hiện tồn đầu / đổ GPS / đổ Dibee / tồn cuối</label><span><span class="qt-sw qt-missing"></span>chưa duyệt</span><span><span class="qt-sw qt-warn"></span>QT ≠ duyệt</span><span><span class="qt-sw qt-dirtysw"></span>chưa lưu</span></div></div>
         <div class="table-scroll-box qt-table" style="max-height:620px;"><table>
-        <thead><tr><th class="qt-stick0">#</th><th class="qt-stick1">Biển số</th><th>Tài xế</th><th class="num">Tổng km</th><th class="num">Km tuyến H</th>${D ? '<th class="num">Tồn đầu</th><th class="num">Đổ GPS</th><th class="num">Đổ Dibee</th>' : ''}<th class="num">Dibee − GPS</th><th class="num">Rút</th>${D ? '<th class="num">Tồn cuối</th>' : ''}<th class="num">Tiêu thụ</th><th class="num">ĐM thực tế</th><th class="num">ĐM lý thuyết</th><th class="num qt-col-qt">ĐM quyết toán</th><th class="num qt-col-duyet">Duyệt mức QT</th><th class="num">Lít vượt</th><th class="num">Tiền trừ (đ)</th>${cfg.thuongApDung ? '<th class="num">Thưởng (đ)</th>' : ''}<th>Phân loại</th><th>Note</th><th>Ghi chú</th></tr></thead>
+        <thead><tr><th class="qt-stick0">#</th><th class="qt-stick1">Biển số</th><th>Tài xế</th><th class="num">Tổng km</th>${D ? '<th class="num">Tồn đầu</th><th class="num">Đổ GPS</th><th class="num">Đổ Dibee</th>' : ''}<th class="num">Dibee − GPS</th><th class="num">Rút</th>${D ? '<th class="num">Tồn cuối</th>' : ''}<th class="num">Tiêu thụ</th><th class="num">ĐM thực tế</th><th class="num">ĐM lý thuyết</th><th class="num qt-col-qt">ĐM quyết toán</th><th class="num qt-col-duyet">Duyệt mức QT</th><th class="num">Lít vượt</th><th class="num">Tiền trừ (đ)</th>${cfg.thuongApDung ? '<th class="num">Thưởng (đ)</th>' : ''}<th>Phân loại</th><th title="Vì sao áp mức quyết toán / duyệt này (ví dụ: hỗ trợ kẹt xe, xe mới sửa…)">Giải trình định mức</th><th title="Sự việc kỹ thuật của xe trong kỳ (mất tín hiệu GPS, bình dầu rỉ, sửa máy…)">Ghi chú sự cố xe</th></tr></thead>
         <tbody>${body}</tbody>
-        <tfoot><tr class="cont-row"><td class="qt-stick0"></td><td class="qt-stick1">Tổng</td><td>${rows.length} dòng</td><td class="num">${qtF(km)}</td><td class="num">${qtF(S('kmH'))}</td>${D ? `<td class="num">${qtF(S('dau'), 1)}</td><td class="num">${qtF(S('doGps'), 1)}</td><td class="num">${qtF(S('doDibee'), 1)}</td>` : ''}<td class="num">${qtF(S('doDibee') - S('doGps'), 1)}</td><td class="num">${qtF(S('rut'), 1)}</td>${D ? `<td class="num">${qtF(S('ton'), 1)}</td>` : ''}<td class="num">${qtF(S('tieuThu'), 1)}</td><td class="num">${qtF(km ? S('tieuThu') / km * 100 : 0, 2)}</td><td></td><td></td><td></td><td class="num">${qtF(S('litVuot'), 1)}</td><td class="num">${qtF(S('tien'))}</td>${cfg.thuongApDung ? `<td class="num">${qtF(S('thuong'))}</td>` : ''}<td colspan="3"></td></tr></tfoot>
+        <tfoot><tr class="cont-row"><td class="qt-stick0"></td><td class="qt-stick1">Tổng</td><td>${rows.length} dòng</td><td class="num">${qtF(km)}</td>${D ? `<td class="num">${qtF(S('dau'), 1)}</td><td class="num">${qtF(S('doGps'), 1)}</td><td class="num">${qtF(S('doDibee'), 1)}</td>` : ''}<td class="num">${qtF(S('doDibee') + S('doBoSung') - S('doGps'), 1)}</td><td class="num">${qtF(S('rut'), 1)}</td>${D ? `<td class="num">${qtF(S('ton'), 1)}</td>` : ''}<td class="num">${qtF(S('tieuThu'), 1)}</td><td class="num">${qtF(km ? S('tieuThu') / km * 100 : 0, 2)}</td><td></td><td></td><td></td><td class="num">${qtF(S('litVuot'), 1)}</td><td class="num">${qtF(S('tien'))}</td>${cfg.thuongApDung ? `<td class="num">${qtF(S('thuong'))}</td>` : ''}<td colspan="3"></td></tr></tfoot>
         </table></div></div>`;
 }
 
@@ -4683,6 +4714,80 @@ function qtRutHtml(rut, locked, can) {
         <div class="table-scroll-box" style="max-height:340px;"><table><thead><tr><th>Ngày</th><th>Biển số</th><th>Tài xế</th><th class="num">Lít rút</th><th>Quyết định</th><th>Lý do</th><th>Người duyệt</th></tr></thead><tbody>${rowsH}</tbody></table></div></div>`;
 }
 
+function qtDoHtml(dos, rows, locked, can) {
+    const ed = can.edit && !locked;
+    const types = QT.data.doTypes || ['Chưa xử lý', 'Đổ ngoài hệ thống', 'Ghi phiếu', 'Lỗi GPS / cảm biến', 'Đã kiểm tra – không bổ sung'];
+    const cfg = QT.data.config || {};
+    const list = dos.filter(x => !QT.doRemove[x.id]).map(x0 => Object.assign({}, x0, QT.doPending[x0.id] || {}, { _dirty: !!QT.doPending[x0.id] }))
+        .concat(QT.doAdd.map((x, i) => Object.assign({}, x, { _new: i, _dirty: true })));
+    const n = Object.keys(QT.doPending).length + QT.doAdd.length + Object.keys(QT.doRemove).length;
+    const pend = list.filter(x => x.xuLy === 'Chưa xử lý').length;
+    const sel = (x, attr) => `<select class="qt-in${x._dirty ? ' qt-dirty' : ''}" ${attr} data-f="xuLy" onchange="qtDoEdit(this)">${types.map(t => `<option ${t === x.xuLy ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
+    const inp = (x, attr, f, w, ph) => `<input class="qt-in${x._dirty ? ' qt-dirty' : ''}" style="width:${w}px" ${attr} data-f="${f}" value="${qtEsc(x[f] == null ? '' : x[f])}" placeholder="${ph || ''}" onchange="qtDoEdit(this)">`;
+    const body = list.map(x => {
+        const attr = x._new !== undefined ? `data-new="${x._new}"` : `data-id="${qtEsc(x.id)}"`;
+        const add = QT_DO_ADD.indexOf(x.xuLy) >= 0;
+        return `<tr><td>${qtDmy(x.date)}</td><td class="plate">${qtEsc(x.plate)}</td><td>${qtEsc(x.driver)}</td>
+        <td class="num">${x.gps === '' || x.gps == null ? '–' : qtF(x.gps, 1)}</td><td class="num">${x.dibee === '' || x.dibee == null ? '–' : qtF(x.dibee, 1)}</td>
+        <td class="num strong ${qtNum(x.chenh) ? 'qt-bad' : ''}">${x.chenh === '' || x.chenh == null ? '–' : qtF(x.chenh, 1)}</td>
+        <td class="txt-muted">${qtEsc(x._new !== undefined ? 'Thêm tay (chưa lưu)' : x.nguon)}</td>
+        <td class="${x.xuLy === 'Chưa xử lý' ? 'qt-missing' : ''}">${ed ? sel(x, attr) : qtEsc(x.xuLy)}</td>
+        <td class="num">${ed ? inp(x, attr, 'litBoSung', 70, add ? 'bắt buộc' : '') : qtF(x.litBoSung, 1)}</td>
+        <td class="num">${ed ? inp(x, attr, 'tienBoSung', 100, 'đ (nếu có)') : qtF(x.tienBoSung)}</td>
+        <td>${ed ? inp(x, attr, 'ghiChu', 220, 'Số phiếu, nơi đổ, lý do…') : qtEsc(x.ghiChu)}</td>
+        <td class="txt-muted">${qtEsc(x.by || '')}${x.at ? ' · ' + qtEsc(x.at) : ''}${ed && (x.nguon === 'Thêm tay' || x._new !== undefined) ? ` <button class="tool-btn" style="padding:2px 6px;" ${attr} onclick="qtDoRemove(this)">Xoá</button>` : ''}</td></tr>`;
+    }).join('');
+    const per = QT.data.period;
+    const addForm = ed ? `<div class="qt-do-add"><b>Thêm lần đổ dầu</b>
+        <select id="qtDoAddRow">${rows.map(r => `<option value="${qtEsc(r.key)}">${qtEsc(r.plate)} · ${qtEsc(r.driver)}</option>`).join('')}</select>
+        <input type="date" id="qtDoAddDate" min="${per.from}" max="${per.to}" value="${per.to}">
+        <select id="qtDoAddType">${QT_DO_ADD.map(t => `<option>${t}</option>`).join('')}</select>
+        <input id="qtDoAddLit" style="width:80px" placeholder="Số lít" inputmode="decimal">
+        <input id="qtDoAddTien" style="width:110px" placeholder="Số tiền (đ)" inputmode="decimal">
+        <input id="qtDoAddNote" style="width:220px" placeholder="Số phiếu, nơi đổ…">
+        <button class="tool-btn" onclick="qtDoAddRow()">Thêm</button></div>` : '';
+    return `<div class="card"><div class="card-head"><div><div class="section-heading">Đối soát đổ dầu – lệch Dibee − GPS (${list.length} ngày${pend ? `, ${pend} chưa xử lý` : ''})</div>
+        <div class="chart-note" style="margin-bottom:0;">Ngày-xe có lít đổ Dibee lệch GPS quá ${qtF(cfg.LECH_DO_LIT || 20)} L và ${qtF(cfg.LECH_DO_PT || 5)}% (gộp ngày kế bên mà khớp thì bỏ qua). <b>Đổ ngoài hệ thống</b> / <b>Ghi phiếu</b>: nhập số lít bổ sung – được cộng vào lượng đổ của xe (cột Dibee − GPS). Không ảnh hưởng tiêu thụ (tính theo GPS) và ĐGBQ (chỉ Dibee).</div></div>
+        ${ed ? `<button class="alc-btn-primary" ${n && !QT.busy ? '' : 'disabled'} onclick="qtDoSave()">Lưu đối soát${n ? ` (${n})` : ''}</button>` : ''}</div>
+        ${addForm}
+        ${list.length ? `<div class="table-scroll-box qt-nw" style="max-height:380px;"><table><thead><tr><th>Ngày</th><th>Biển số</th><th>Tài xế</th><th class="num">GPS (L)</th><th class="num">Dibee (L)</th><th class="num">Chênh</th><th>Nguồn</th><th>Xử lý</th><th class="num">Lít bổ sung</th><th class="num">Số tiền</th><th>Ghi chú</th><th>Người xử lý</th></tr></thead><tbody>${body}</tbody></table></div>` : '<div class="chart-note" style="margin:0;">Không có ngày nào lệch quá ngưỡng.</div>'}</div>`;
+}
+
+function qtDoEdit(el) {
+    const f = el.dataset.f, v = el.value;
+    if (el.dataset.new !== undefined) { QT.doAdd[+el.dataset.new][f] = v; qtRender(); return; }
+    const id = el.dataset.id, orig = (QT.data.dos || []).find(x => x.id === id) || {};
+    const cur = Object.assign({ xuLy: orig.xuLy, litBoSung: orig.litBoSung, tienBoSung: orig.tienBoSung, ghiChu: orig.ghiChu }, QT.doPending[id] || {});
+    cur[f] = v;
+    const same = ['xuLy', 'litBoSung', 'tienBoSung', 'ghiChu'].every(k => String(cur[k] == null ? '' : cur[k]) === String(orig[k] == null ? '' : orig[k]));
+    if (same) delete QT.doPending[id]; else QT.doPending[id] = cur;
+    qtRender();
+}
+
+function qtDoAddRow() {
+    const g = id => document.getElementById(id);
+    const key = g('qtDoAddRow').value, r = (QT.data.rows || []).find(x => x.key === key);
+    const lit = qtNum(g('qtDoAddLit').value);
+    if (!r) return;
+    if (!(lit > 0)) { alert('Nhập số lít đổ bổ sung.'); return; }
+    QT.doAdd.push({ rowKey: key, date: g('qtDoAddDate').value, plate: r.plate, driver: r.driver, gps: '', dibee: '', chenh: '', xuLy: g('qtDoAddType').value, litBoSung: lit, tienBoSung: g('qtDoAddTien').value, ghiChu: g('qtDoAddNote').value, nguon: 'Thêm tay' });
+    qtRender();
+}
+
+function qtDoRemove(el) {
+    if (el.dataset.new !== undefined) QT.doAdd.splice(+el.dataset.new, 1);
+    else if (confirm('Xoá lần đổ dầu thêm tay này?')) QT.doRemove[el.dataset.id] = true;
+    qtRender();
+}
+
+async function qtDoSave() {
+    const changes = Object.keys(QT.doPending).map(id => Object.assign({ id }, QT.doPending[id]));
+    const bad = changes.concat(QT.doAdd).filter(c => QT_DO_ADD.indexOf(c.xuLy) >= 0 && !(qtNum(c.litBoSung) > 0));
+    if (bad.length) { alert(`${bad.length} dòng chọn "Đổ ngoài hệ thống" / "Ghi phiếu" nhưng chưa nhập số lít bổ sung.`); return; }
+    const add = QT.doAdd.map(x => ({ rowKey: x.rowKey, date: x.date, xuLy: x.xuLy, litBoSung: x.litBoSung, tienBoSung: x.tienBoSung, ghiChu: x.ghiChu }));
+    await qtRun('qt_do_save', { changes, add, remove: Object.keys(QT.doRemove) });
+}
+
 function qtLogHtml(log) {
     return `<details class="card qt-log"><summary class="section-heading" style="cursor:pointer;">Nhật ký thay đổi (${log.length})</summary>
         <div class="table-scroll-box" style="max-height:300px;margin-top:10px;"><table><thead><tr><th>Thời điểm</th><th>Người</th><th>Đối tượng</th><th>Trường</th><th>Cũ</th><th>Mới</th><th>Lý do</th></tr></thead>
@@ -4698,6 +4803,8 @@ function qtConfigHtml(c) {
             ${f('THUONG_TOI_DA', 'Thưởng tối đa (đ/dòng)', '0 = không giới hạn')}
             ${f('TACH_TAI_XE_MIN_NGAY', 'Tách tài xế từ (ngày)', 'Áp dụng khi Tính lại')}
             ${f('CANH_BAO_LECH_QT', 'Cảnh báo QT ≠ duyệt (L/100km)', 'Tô vàng khi lệch hơn mức này')}
+            ${f('LECH_DO_LIT', 'Lệch đổ dầu từ (L)', 'Đối soát đổ dầu: liệt kê ngày lệch hơn số lít này…')}
+            ${f('LECH_DO_PT', 'Lệch đổ dầu từ (%)', '…và hơn % này (áp dụng khi Tính lại)')}
         </div>
         <button class="tool-btn" onclick="qtConfigSave()">Lưu cấu hình</button></details>`;
 }
@@ -4738,12 +4845,12 @@ async function qtRutSave() {
     const changes = Object.keys(QT.rutPending).map(id => Object.assign({ id }, QT.rutPending[id]));
     const bad = changes.filter(c => c.quyetDinh === QT_RUT.EXCLUDE && !String(c.lyDo || '').trim());
     if (bad.length) { alert(`${bad.length} lần rút chọn "Loại khỏi tiêu thụ" nhưng chưa ghi lý do.`); return; }
-    if (Object.keys(QT.pending).length && !confirm('Bảng quyết toán còn thay đổi chưa lưu, sẽ bị bỏ khi lưu rút dầu. Tiếp tục?')) return;
+    if (qtDirtyCount() - Object.keys(QT.rutPending).length && !confirm('Còn thay đổi khác chưa lưu, sẽ bị bỏ khi lưu rút dầu. Tiếp tục?')) return;
     await qtRun('qt_rut_save', { changes });
 }
 
 async function qtLock() {
-    if (Object.keys(QT.pending).length || Object.keys(QT.rutPending).length) { alert('Còn thay đổi chưa lưu. Lưu trước khi chốt kỳ.'); return; }
+    if (qtDirtyCount()) { alert('Còn thay đổi chưa lưu. Lưu trước khi chốt kỳ.'); return; }
     const tien = qtRows().reduce((s, r) => s + (r.tien || 0), 0);
     await qtRun('qt_lock', {}, `Chốt kỳ ${QT.ky}? Tổng tiền trừ ${qtF(tien)} đ. Sau khi chốt, chỉ Admin mở khoá được.`);
 }
@@ -4755,14 +4862,14 @@ async function qtUnlock() {
 }
 
 async function qtConfigSave() {
-    const keys = ['THUONG_AP_DUNG', 'THUONG_TY_LE', 'THUONG_TOI_DA', 'TACH_TAI_XE_MIN_NGAY', 'CANH_BAO_LECH_QT'];
+    const keys = ['THUONG_AP_DUNG', 'THUONG_TY_LE', 'THUONG_TOI_DA', 'TACH_TAI_XE_MIN_NGAY', 'CANH_BAO_LECH_QT', 'LECH_DO_LIT', 'LECH_DO_PT'];
     const config = {};
     keys.forEach(k => { const el = document.getElementById('qtCfg_' + k); if (el) config[k] = el.value; });
     await qtRun('qt_config_save', { config });
 }
 
 async function qtExport() {
-    if (Object.keys(QT.pending).length && !confirm('Còn thay đổi chưa lưu – file xuất chỉ có số đã lưu. Tiếp tục?')) return;
+    if (qtDirtyCount() && !confirm('Còn thay đổi chưa lưu – file xuất chỉ có số đã lưu. Tiếp tục?')) return;
     QT.busy = true; qtRender();
     let res;
     try { res = await callApi('qt_export', { ky: QT.ky }); } catch (e) { res = { ok: false, message: e.message }; }
@@ -4771,7 +4878,7 @@ async function qtExport() {
     try {
         const bytes = await qtBuildWorkbookBytes(res);
         const [m, y] = QT.ky.split('/');
-        const name = `Bao cao tieu hao nhien lieu T${m}-${y.slice(2)} - Quyet toan dau${res.info.status === 'Đã chốt' ? '' : ' (NHAP)'}.xlsx`;
+        const name = `Quyet toan dau doi 1 T${m}-${y.slice(2)}${res.info.status === 'Đã chốt' ? '' : ' (NHAP)'}.xlsx`;
         const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
         const a = document.createElement('a'); a.href = url; a.download = name; document.body.appendChild(a); a.click();
         setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
@@ -4823,7 +4930,8 @@ QtXlsx.prototype.sheetXml = function (sh) {
         }).join('');
         return `<row r="${r}"${sh.heights[r] ? ` ht="${sh.heights[r]}" customHeight="1"` : ''}>${cx}</row>`;
     }).join('');
-    const cols = Object.keys(sh.widths).map(Number).sort((a, b) => a - b).map(c => `<col min="${c + 1}" max="${c + 1}" width="${sh.widths[c]}" customWidth="1"/>`).join('');
+    const hid = sh.hiddenCols || [];
+    const cols = Object.keys(sh.widths).map(Number).sort((a, b) => a - b).map(c => `<col min="${c + 1}" max="${c + 1}" width="${sh.widths[c]}" customWidth="1"${hid.indexOf(c) >= 0 ? ' hidden="1"' : ''}/>`).join('');
     let pane = '';
     if (sh.freeze) { const [fr, fc] = sh.freeze; const tl = qtColName(fc) + (fr + 1); pane = `<pane${fc ? ` xSplit="${fc}"` : ''}${fr ? ` ySplit="${fr}"` : ''} topLeftCell="${tl}" activePane="${fr && fc ? 'bottomRight' : fr ? 'bottomLeft' : 'topRight'}" state="frozen"/>`; }
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0"${sh.selected ? ' tabSelected="1"' : ''}${sh.zoom ? ` zoomScale="${sh.zoom}"` : ''}>${pane}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>${cols ? `<cols>${cols}</cols>` : ''}<sheetData>${rowsXml}</sheetData>${sh.merges.length ? `<mergeCells count="${sh.merges.length}">${sh.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : ''}<pageMargins left="0.5" right="0.5" top="0.6" bottom="0.6" header="0.3" footer="0.3"/>${sh.landscape ? '<pageSetup paperSize="9" orientation="landscape" fitToHeight="0"/>' : ''}</worksheet>`;
@@ -4991,12 +5099,12 @@ function qtBuildWorkbook(d) {
 
     // ---------- 3. Thống kê ----------
     const cfg = { thuongApDung: String((d.config || {}).THUONG_AP_DUNG || '').toUpperCase() === 'TRUE' };
-    const T = X.addSheet('Thống kê', { selected: true, widths: { 0: 5, 1: 12, 2: 19, 3: 24, 4: 10, 5: 9, 6: 10, 7: 10, 8: 10, 9: 10, 10: 9, 11: 10, 12: 11, 13: 11, 14: 11, 15: 11, 16: 11, 17: 11, 18: 30, 19: 22, 20: 26, 21: 11, 22: 11, 23: 14, 24: 13 }, landscape: true, zoom: 90 });
-    X.set(T, 1, 1, `Báo cáo tiêu hao nhiên liệu – Quyết toán dầu kỳ ${ky}`, st.title); T.merges.push('B1:O1');
+    const T = X.addSheet('Thống kê', { selected: true, widths: { 0: 5, 1: 12, 2: 19, 3: 24, 4: 10, 5: 9, 6: 10, 7: 10, 8: 10, 9: 10, 10: 9, 11: 10, 12: 11, 13: 11, 14: 11, 15: 11, 16: 11, 17: 11, 18: 30, 19: 22, 20: 26, 21: 11, 22: 11, 23: 14, 24: 13, 25: 13 }, hiddenCols: [5], landscape: true, zoom: 90 });
+    X.set(T, 1, 1, `Báo cáo tiêu hao nhiên liệu – Quyết toán dầu đội 1 kỳ ${ky}`, st.title); T.merges.push('B1:O1');
     X.set(T, 2, 1, locked ? `Đã chốt: ${info.lockedBy} lúc ${info.lockedAt}` : `BẢN NHÁP – chưa chốt (cập nhật ${info.updated} bởi ${info.updatedBy})`, locked ? st.subB : st.draft); T.merges.push('B2:O2');
     X.set(T, 3, 1, repTxt, st.sub); T.merges.push('B3:O3');
     X.set(T, 3, 22, 'ĐGBQ (đ/L):', st.subB); X.set(T, 3, 23, qtNum(info.dgbq), X.style({ b: true, fmt: '#,##0.00', fill: 'FFF2CC', border: B }));
-    const H = ['STT', 'Số xe', 'Loại xe', 'Tên tài xế', 'Tổng km', 'Km tuyến "H"', 'Số lít đầu tháng', 'Số lít đổ - Eup', 'Số lít đổ - Dibee', 'Chênh lệch\n(Dibee/Eup)', 'Số lít rút', 'Số lít tồn cuối tháng', 'Nhiên liệu tiêu thụ', 'Định mức thực tế (Lít/100Km)', 'Định mức lý thuyết (Lít/100Km)', 'Định mức quyết toán (Lít/100Km)', 'Duyệt mức QT', 'Chênh lệch\n(Thực tế/ Lý thuyết)', 'Note', 'Ghi chú', 'Phân loại', 'Số lít rút loại khỏi tiêu thụ', 'Lít vượt mức duyệt', 'Số tiền trừ (đ)'];
+    const H = ['STT', 'Số xe', 'Loại xe', 'Tên tài xế', 'Tổng km', 'Km tuyến "H"', 'Số lít đầu tháng', 'Số lít đổ - Eup', 'Số lít đổ - Dibee', 'Chênh lệch\n(Dibee/Eup)', 'Số lít rút', 'Số lít tồn cuối tháng', 'Nhiên liệu tiêu thụ', 'Định mức thực tế (Lít/100Km)', 'Định mức lý thuyết (Lít/100Km)', 'Định mức quyết toán (Lít/100Km)', 'Duyệt mức QT', 'Chênh lệch\n(Thực tế/ Lý thuyết)', 'Giải trình định mức', 'Ghi chú sự cố xe', 'Phân loại', 'Số lít rút loại khỏi tiêu thụ', 'Lít vượt mức duyệt', 'Số tiền trừ (đ)', 'Lít đổ bổ sung\n(ngoài hệ thống / phiếu)'];
     if (cfg.thuongApDung) H.push('Thưởng (đ)');
     H.forEach((h, c) => X.set(T, 4, c, h, c === 15 ? st.headG : c === 16 ? st.headY : st.head));
     T.heights[4] = 60; T.freeze = [4, 4];
@@ -5009,7 +5117,7 @@ function qtBuildWorkbook(d) {
         X.set(T, r, 0, row.stt, st.txtC); X.set(T, r, 1, row.plate, st.txt); X.set(T, r, 2, row.dongXe, st.txt); X.set(T, r, 3, row.driver, st.txt);
         X.set(T, r, 4, ref('K', row.km), st.int); X.set(T, r, 5, qtNum(row.kmH), st.int);
         X.set(T, r, 6, ref('F', row.dau), st.dec); X.set(T, r, 7, ref('G', row.doGps), st.dec); X.set(T, r, 8, qtNum(row.doDibee), st.dec);
-        X.set(T, r, 9, { f: `I${r}-H${r}`, v: (qtNum(row.doDibee) || 0) - (qtNum(row.doGps) || 0) }, st.dec);
+        X.set(T, r, 9, { f: `I${r}+Y${r}-H${r}`, v: (qtNum(row.doDibee) || 0) + (qtNum(row.doBoSung) || 0) - (qtNum(row.doGps) || 0) }, st.dec);
         X.set(T, r, 10, ref('H', row.rut), st.dec); X.set(T, r, 11, ref('I', row.ton), st.dec);
         X.set(T, r, 12, Number(row.segs) === 1 ? { f: `G${r}+H${r}-L${r}-V${r}`, v: qtNum(row.tieuThu) } : qtNum(row.tieuThu), st.dec);
         X.set(T, r, 13, { f: `IF(E${r}>0,M${r}/E${r}*100,0)`, v: qtNum(row.dmTT) }, st.dec);
@@ -5019,13 +5127,14 @@ function qtBuildWorkbook(d) {
         X.set(T, r, 21, qtNum(row.rutLoai) || 0, st.dec);
         X.set(T, r, 22, { f: `IF(E${r}>0,MAX(0,M${r}-IF(Q${r}<>"",Q${r},IF(P${r}<>"",P${r},O${r}))*E${r}/100),0)`, v: qtNum(row.litVuot) }, st.dec);
         X.set(T, r, 23, { f: `ROUND(W${r}*$X$3,0)`, v: qtNum(row.tien) }, st.moneyR);
-        if (cfg.thuongApDung) X.set(T, r, 24, qtNum(row.thuong), st.money);
+        X.set(T, r, 24, qtNum(row.doBoSung) || 0, st.dec);
+        if (cfg.thuongApDung) X.set(T, r, 25, qtNum(row.thuong), st.money);
         r++;
     });
     const a = 5, b = r - 1, tr = r;
     X.set(T, tr, 0, '', st.totT); X.set(T, tr, 1, 'Tổng', st.totT); X.set(T, tr, 2, `${rows.length} dòng`, st.totT); X.set(T, tr, 3, '', st.totT);
-    const sumCols = { E: st.totI, F: st.totI, G: st.totD, H: st.totD, I: st.totD, J: st.totD, K: st.totD, L: st.totD, M: st.totD, V: st.totD, W: st.totD, X: st.totI };
-    if (cfg.thuongApDung) sumCols.Y = st.totI;
+    const sumCols = { E: st.totI, F: st.totI, G: st.totD, H: st.totD, I: st.totD, J: st.totD, K: st.totD, L: st.totD, M: st.totD, V: st.totD, W: st.totD, X: st.totI, Y: st.totD };
+    if (cfg.thuongApDung) sumCols.Z = st.totI;
     for (let c = 4; c < H.length; c++) { const col = qtColName(c); X.set(T, tr, c, sumCols[col] ? { f: `SUM(${col}${a}:${col}${b})` } : '', sumCols[col] || st.totT); }
     X.set(T, tr, 13, { f: `IF(E${tr}>0,M${tr}/E${tr}*100,0)` }, st.totD);
     // Dòng BÁO CÁO: tổng theo báo cáo GPS (sheet XU LY DU LIEU) để đối chiếu như file mẫu
@@ -5039,7 +5148,7 @@ function qtBuildWorkbook(d) {
     X.set(T, br + 1, 0, 'Chênh lệch (Thống kê − Báo cáo)', st.sub); T.merges.push(`A${br + 1}:D${br + 1}`);
     ['E', 'H', 'K', 'M'].forEach(col => { const c = col.charCodeAt(0) - 65; X.set(T, br + 1, c, { f: `${col}${tr}-${col}${br}` }, st.n0); });
     const sg = br + 4;
-    [[1, 'Người lập biểu'], [5, 'Leader duyệt'], [11, 'Kế toán'], [17, 'Kế toán trưởng']].forEach(([c, t]) => { X.set(T, sg, c, t, st.sign); X.set(T, sg + 1, c, '(Ký, ghi rõ họ tên)', st.signSub); });
+    [[1, 'Người lập biểu'], [5, 'Lead ATT duyệt'], [11, 'Kế toán'], [17, 'Kế toán trưởng']].forEach(([c, t]) => { X.set(T, sg, c, t, st.sign); X.set(T, sg + 1, c, '(Ký, ghi rõ họ tên)', st.signSub); });
 
     // ---------- 4. LEADER- KM TUYEN "H" ----------
     const L = X.addSheet('LEADER- KM TUYEN "H"', { widths: { 0: 6, 1: 12, 2: 10, 3: 10, 4: 8, 5: 8, 6: 8, 7: 8, 8: 8, 9: 8, 10: 8, 11: 6, 12: 12, 13: 24, 14: 16, 15: 36, 16: 36, 17: 6, 18: 14 } });
@@ -5078,6 +5187,19 @@ function qtBuildWorkbook(d) {
         X.set(R, rr, 0, sv === null ? x.date : sv, st.date); X.set(R, rr, 1, x.plate, st.txt); X.set(R, rr, 2, x.driver, st.txt);
         X.set(R, rr, 3, qtNum(x.lit), st.dec); X.set(R, rr, 4, x.quyetDinh, st.txt); X.set(R, rr, 5, x.lyDo || '', st.txtW); X.set(R, rr, 6, x.by || '', st.txt); X.set(R, rr, 7, x.at || '', st.txt);
     });
+    // ---------- 6. Đối soát đổ dầu ----------
+    const O = X.addSheet('Đối soát đổ dầu', { widths: { 0: 12, 1: 12, 2: 24, 3: 10, 4: 10, 5: 10, 6: 16, 7: 24, 8: 11, 9: 13, 10: 40, 11: 18 } });
+    X.set(O, 1, 0, `Đối soát đổ dầu (lệch Dibee − GPS, đổ ngoài hệ thống, ghi phiếu) – kỳ ${ky}`, st.title);
+    ['Ngày', 'Biển số', 'Tài xế', 'GPS (L)', 'Dibee (L)', 'Chênh (L)', 'Nguồn', 'Xử lý', 'Lít bổ sung', 'Số tiền (đ)', 'Ghi chú', 'Người xử lý'].forEach((h, c) => X.set(O, 3, c, h, st.head));
+    const dos = d.dos || [];
+    dos.forEach((x, i) => {
+        const rr = i + 4, sv = qtSerial(qtDmy(x.date));
+        X.set(O, rr, 0, sv === null ? x.date : sv, st.date); X.set(O, rr, 1, x.plate, st.txt); X.set(O, rr, 2, x.driver, st.txt);
+        X.set(O, rr, 3, qtNum(x.gps), st.dec); X.set(O, rr, 4, qtNum(x.dibee), st.dec); X.set(O, rr, 5, qtNum(x.chenh), st.dec);
+        X.set(O, rr, 6, x.nguon || '', st.txt); X.set(O, rr, 7, x.xuLy || '', st.txt); X.set(O, rr, 8, qtNum(x.litBoSung), st.dec); X.set(O, rr, 9, qtNum(x.tienBoSung), st.money);
+        X.set(O, rr, 10, x.ghiChu || '', st.txtW); X.set(O, rr, 11, [x.by, x.at].filter(Boolean).join(' · '), st.txt);
+    });
+    if (dos.length) { const tr2 = dos.length + 4; X.set(O, tr2, 7, 'Tổng bổ sung', st.totT); X.set(O, tr2, 8, { f: `SUMIFS(I4:I${tr2 - 1},H4:H${tr2 - 1},"Đổ ngoài hệ thống")+SUMIFS(I4:I${tr2 - 1},H4:H${tr2 - 1},"Ghi phiếu")` }, st.totD); X.set(O, tr2, 9, { f: `SUM(J4:J${tr2 - 1})` }, st.totI); }
     return X;
 }
 /** Tạo file .xlsx (Uint8Array, đã nén nếu được). */

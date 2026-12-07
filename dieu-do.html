@@ -107,17 +107,17 @@ button, input { font: inherit; color: inherit; }
 .block-h .logic b { font-weight: 600; color: var(--muted); }
 
 .tbl { width: 100%; border-collapse: collapse; table-layout: fixed; }
-.tbl col.c-sl { width: 76px; } .tbl col.c-ct { width: 116px; } .tbl col.c-nd { width: 27%; }
-.tbl col.c-t { width: 92px; } .tbl col.c-nv { width: 128px; }
+.tbl col.c-kh { width: 9%; } .tbl col.c-sl { width: 74px; } .tbl col.c-xe { width: 96px; } .tbl col.c-ct { width: 112px; } .tbl col.c-nd { width: 19%; }
+.tbl col.c-t { width: 86px; } .tbl col.c-nv { width: 112px; }
 .tbl th { text-align: left; font-weight: 600; font-size: 11.5px; color: var(--muted); padding: 7px 10px; background: #F8FAFC; border-bottom: 1px solid var(--line); white-space: nowrap; }
 .tbl td { padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; line-height: 1.45; overflow-wrap: anywhere; }
 .tbl tr:last-child td { border-bottom: 0; }
 .tbl tr:hover td { background: #FAFCFE; }
-.tbl .sl { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tbl .sl { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl .moi { display: inline-block; margin-top: 2px; font-size: 10.5px; font-weight: 700; color: #B45309; background: var(--warn-bg); border-radius: 4px; padding: 0 4px; }
 .tbl .ct { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tbl .sub { display: block; color: var(--muted); font-size: 11.5px; font-weight: 400; }
-.tbl .nd b { font-weight: 600; }
+.tbl .kh b { font-weight: 600; } .tbl .xe { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .tbl .t { white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tbl .t.dx { color: var(--dx); } .tbl .t.yc { color: var(--yc); } .tbl .t.ht { color: var(--ht); }
 .tbl .nv { color: var(--ink-2); font-size: 12px; }
@@ -128,6 +128,7 @@ button, input { font: inherit; color: inherit; }
   .tbl tr { display: block; border-bottom: 1px solid var(--line); padding: 6px 2px; }
   .tbl td { display: inline-block; border: 0; padding: 2px 8px; }
   .tbl td.nd, .tbl td.loi { display: block; }
+  .tbl td.kh { display: inline-block; }
   .tbl td.e { display: none; }
   .tbl td[data-l]::before { content: attr(data-l) " "; font-weight: 400; color: var(--muted); }
 }
@@ -205,31 +206,6 @@ const SESSION_KEY = "alc_session_token";            // dùng chung với dashboa
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 
-// Logic từng mã, viết gọn (bản đầy đủ: tài liệu ATT-canh-bao-dieu-do-logic)
-const LOGIC = {
-  C1:  "Lệnh chạy cont chưa có số cont, còn dưới 8 giờ tới YC HT hoặc đã quá.",
-  K12: "Tuyến về H (hạ hàng xuất), đối chiếu giờ cont vào cổng cảng. Báo khi: cont đã vào cổng mà lệnh chưa HT · giờ HT lệch giờ vào cổng từ 2 giờ · đã HT trên 3 giờ mà cảng chưa ghi nhận · chưa HT, còn dưới 8 giờ tới YC HT mà cont chưa vào cổng (mọi điểm hạ).",
-  K19: "Tuyến lên H lấy tại Cát Lái, Giang Nam, Tân Cảng Hiệp Phước, SP-ITC, đối chiếu giờ cont ra cổng. Chưa HT và còn dưới 8 giờ tới YC HT: đã ra cổng từ 4 giờ → quên nhập HT; chưa ra cổng → nguy cơ trễ. Đã HT: HT trước giờ ra cổng, hoặc cảng không ghi nhận.",
-  R1:  "Tuyến về R (trả rỗng hàng nhập) chưa HT, còn dưới 8 giờ tới YC HT hoặc đã quá.",
-  Q1:  "Đã qua YC HT mà chưa nhập HT (tuyến về H / R xem K12 / R1).",
-  Q2:  "Lệnh HT trong 24 giờ qua, trễ hơn YC HT từ 30 phút.",
-  K01: "Tuyến lên: depot / cảng / ICD → kho, bãi. Tuyến về: ngược lại. Hàng H lấy / hạ tại cảng, ICD. Depot → depot, kho → kho là sai.",
-  K02: "Lệnh có cả tuyến lên và về phải cùng tài xế, xe, mooc, cont, booking; kho lên = kho về. Bỏ qua chuyển kho PG + trung chuyển (cắt mooc).",
-  K03: "Chặng sau của cont phải đi từ nơi chặng trước kết thúc (xét 60 ngày). Bỏ qua Bãi Đồng An ↔ P&G Đồng An / Becker và cont ALCU, CTCU.",
-  K04: "Hai chặng liền nhau của một cont (khác lệnh) phải cùng mooc, trừ khi nối ở bãi hoặc có lệnh dời cont. Mooc qua cổng cảng khác mooc trên lệnh cũng báo.",
-  K05: "Cùng tài xế, cùng xe kéo cont lên kho rồi kéo chính cont đó về trong 6 giờ, không chạy lệnh khác xen giữa, nhưng tách 2 số lệnh.",
-  K07: "Lấy / hạ ở khu xa (Hiệp Phước, Nhơn Trạch, Cái Mép, Phước An) phải có chuyến đến / rời khu trong 24 giờ.",
-  K08: "Số cont phải đúng dạng 4 chữ + 7 số và đúng số kiểm tra ISO. CTCU / ALCU chỉ cần đúng dạng.",
-  K09: "Thiếu tuyến về: tuyến lên đã HT từ 2 ngày mà chưa có tuyến về (trừ Hiệp Thành Phát và kho cắt mooc). Thiếu tuyến lên: hành trình bắt đầu bằng trung chuyển / tuyến về, sau 1 ngày.",
-  K10: "Lấy rỗng ghi tuyến lên thẳng P&G Đồng An – thực tế cắt mooc tại Bãi Đồng An.",
-  K11: "Tuyến lên kết thúc ở một điểm, ngay sau đó xe trung chuyển cont này từ điểm khác → tuyến lên ghi sai điểm đến.",
-  K13: "Cùng xe, cùng điểm đi – đến, 2 số lệnh, HT cách nhau dưới 30 phút. Không báo 2 cont 20' đi ghép.",
-  K14: "Biển số xe qua cổng cảng khác xe trên lệnh.",
-  K15: "Tuyến lên R hàng xuất phải có số booking.",
-  K16: "Cùng một số cont, các lệnh phải ghi cùng kích cỡ và kiểu cont.",
-  K17: "Lệnh đã HT thiếu mooc / cont theo loại lệnh (cắt đầu không xét).",
-  K18: "Ngày HT lớn hơn giờ dò – thường do gõ nhầm ngày / tháng.",
-};
 
 let TOKEN = "", RESULT = null, VERSION = "", REQ = null, timer = null, selCodes = null, REQ_WAS_BUSY = false;
 
@@ -366,7 +342,7 @@ function renderResult() {
   const R = RESULT, y = R.yeuCau || {};
   const nguon = y.mode === "file" ? `file ${y.name || R.nguon} do ${y.byName || y.by} tải lên` : `robot xuất ${R.nguon}`;
   const g1 = R.nhom.filter(n => n.nhom.indexOf("1.") === 0), g3 = R.nhom.filter(n => n.nhom.indexOf("1.") !== 0);
-  const chip = n => `<button type="button" class="chip ${n.so ? "has" : "zero"} ${selCodes && selCodes.has(n.ma) ? "sel" : ""}" data-ma="${esc(n.ma)}" title="${esc(LOGIC[n.ma] || n.giai_thich)}"><span class="n">${n.so}</span>${esc(n.ma)} ${esc(n.ten)}</button>`;
+  const chip = n => `<button type="button" class="chip ${n.so ? "has" : "zero"} ${selCodes && selCodes.has(n.ma) ? "sel" : ""}" data-ma="${esc(n.ma)}" title="${esc(n.giai_thich)}"><span class="n">${n.so}</span>${esc(n.ma)} ${esc(n.ten)}</button>`;
   const none = arr => arr.every(n => !n.so) ? `<span class="meta">Không có lỗi</span>` : "";
   $("sum").innerHTML =
     `<div class="line"><span class="when">Dò lúc ${esc(R.luc)}</span>` +
@@ -410,12 +386,13 @@ function renderBlocks() {
     if (!rows.length) return "";
     shown += rows.length;
     const tr = rows.map(d => {
-      const xe = [d.xe && "xe " + d.xe, d.mooc && "mooc " + d.mooc].filter(Boolean).join(" · ");
       return `<tr>
+      <td class="kh"><b>${hl(d.khach, q)}</b></td>
       <td><span class="sl">${hl(d.so_lenh, q)}</span>${d.moi ? '<br><span class="moi">mới</span>' : ""}</td>
+      <td data-l="Xe" class="xe${d.xe ? "" : " e"}">${hl(d.xe, q)}</td>
       <td data-l="Cont" class="${d.cont ? "" : "e"}"><span class="ct">${d.cont ? hl(d.cont, q) : '<span class="sub">–</span>'}</span></td>
-      <td class="nd"><b>${hl(d.khach, q)}</b> · ${esc(d.loai)}<span class="sub">${hl(xe, q)}</span><span class="sub">${hl(d.di, q)} → ${hl(d.den, q)}</span></td>
-      <td class="loi">${hl(gonLoi(d), q)}</td>
+      <td class="nd">${esc(d.loai)}${d.mooc ? " · mooc " + hl(d.mooc, q) : ""}<span class="sub">${hl(d.di, q)} → ${hl(d.den, q)}</span></td>
+      <td class="loi">${hl(d.loi || gonLoi(d), q)}</td>
       <td class="t dx" data-l="ĐX" title="${esc(d.dx)}">${ngan(d.dx)}</td>
       <td class="t yc" data-l="YC HT" title="${esc(d.yc)}">${ngan(d.yc)}</td>
       <td class="t ht${d.ht ? "" : " e"}" data-l="HT" title="${esc(d.ht)}">${ngan(d.ht)}</td>
@@ -424,9 +401,9 @@ function renderBlocks() {
     }).join("");
     return `<section class="panel block"><div class="block-h">
         <div class="row1"><span class="code">${esc(n.ma)}</span><span class="t">${esc(n.ten)}</span><span class="k">${rows.length}${rows.length !== n.so ? " / " + n.so : ""} dòng</span></div>
-        <div class="logic"><b>Logic:</b> ${esc(LOGIC[n.ma] || n.giai_thich)}</div></div>
-      <table class="tbl"><colgroup><col class="c-sl"><col class="c-ct"><col class="c-nd"><col><col class="c-t"><col class="c-t"><col class="c-t"><col class="c-nv"><col class="c-nv"></colgroup>
-      <thead><tr><th>Số lệnh</th><th>Số cont</th><th>Nội dung lệnh</th><th>Lỗi</th><th>Ngày ĐX</th><th>YC HT</th><th>Ngày HT</th><th>NV tạo lệnh</th><th>NV hoàn thành</th></tr></thead>
+        <div class="logic"><b>Logic:</b> ${esc(n.giai_thich)}</div></div>
+      <table class="tbl"><colgroup><col class="c-kh"><col class="c-sl"><col class="c-xe"><col class="c-ct"><col class="c-nd"><col><col class="c-t"><col class="c-t"><col class="c-t"><col class="c-nv"><col class="c-nv"></colgroup>
+      <thead><tr><th>Khách hàng</th><th>Số lệnh</th><th>Số xe</th><th>Số cont</th><th>Nội dung lệnh</th><th>Lỗi</th><th>Ngày ĐX</th><th>YC HT</th><th>Ngày HT</th><th>NV tạo lệnh</th><th>NV hoàn thành</th></tr></thead>
       <tbody>${tr}</tbody></table></section>`;
   }).join("");
   $("blocks").innerHTML = html || `<div class="panel empty" style="margin-top:10px"><b>${q || selCodes ? "Không có dòng nào khớp" : "Không còn lỗi nào"}</b>${q || selCodes ? "Xoá ô tìm kiếm hoặc bấm “Bỏ lọc”." : "Lần dò này không phát hiện vấn đề."}</div>`;

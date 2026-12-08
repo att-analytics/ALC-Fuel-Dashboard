@@ -4678,7 +4678,7 @@ function qtRender(loading) {
     const totKm = tot('km');
     html += `<div class="kpi-grid cols-4">
         <div class="kpi-card"><div class="kpi-title">Đơn giá bình quân (ĐGBQ)</div><div class="kpi-val">${qtF(info.dgbq)}<small>đ/L</small></div><div class="kpi-sub">${qtF(info.dibeeTien)} đ / ${qtF(info.dibeeLit)} L · ${qtF(info.dibeeGd)} giao dịch Dibee mọi xe${qtNum(info.dibeeTrung) ? ` · <b>${qtF(info.dibeeTrung)} giao dịch giống hệt</b> (kiểm tra nhập trùng)` : ''}${qtNum(info.dibeeHuy) ? ` · đã loại ${qtF(info.dibeeHuy)} giao dịch bị trừ lại` : ''}</div></div>
-        <div class="kpi-card ${tot('tien') > 0 ? 'st-bad' : ''}"><div class="kpi-title">Tổng số tiền trừ</div><div class="kpi-val">${qtF(tot('tien'))}<small>đ</small></div><div class="kpi-sub">${qtF(tot('litVuot'))} L vượt mức · ${rows.filter(r => r.tien > 0).length} dòng bị trừ${noDuyet ? ` · <b>${noDuyet} dòng tạm tính</b>` : ''}</div></div>
+        <div class="kpi-card ${tot('tien') > 0 ? 'st-bad' : ''}"><div class="kpi-title">Tổng âm tiền dầu</div><div class="kpi-val">${qtF(tot('tien'))}<small>đ</small></div><div class="kpi-sub">${qtF(tot('litVuot'))} L vượt mức · ${rows.filter(r => r.tien > 0).length} dòng âm tiền${noDuyet ? ` · <b>${noDuyet} dòng tạm tính</b>` : ''}</div></div>
         <div class="kpi-card ${noDuyet ? 'st-warn' : 'st-good'}"><div class="kpi-title">Dòng chưa có Duyệt mức QT</div><div class="kpi-val">${noDuyet}<small>/ ${rows.length}</small></div><div class="kpi-sub">${info.soXe} xe · ĐM thực tế cả đội ${qtF(totKm ? tot('tieuThu') / totKm * 100 : 0)} L/100km</div></div>
         <div class="kpi-card ${rutPend ? 'st-warn' : 'st-good'}"><div class="kpi-title">Lần rút dầu chưa duyệt</div><div class="kpi-val">${rutPend}<small>/ ${(d.rut || []).length}</small></div><div class="kpi-sub">${qtF(tot('rut'))} L rút (GPS) · ${qtF(tot('rutLoai'))} L loại khỏi tiêu thụ</div></div>
     </div>`;
@@ -4729,10 +4729,10 @@ function qtTableHtml(rows, cfg, locked, can) {
     const km = S('km');
     return `<div class="card">
         <div class="card-head"><div><div class="section-heading">Bảng quyết toán dầu</div>
-        <div class="chart-note" style="margin-bottom:0;">Tiêu thụ = tồn đầu + đổ GPS − tồn cuối − rút được loại. Lít vượt = tiêu thụ − Duyệt mức QT × km / 100 (chưa duyệt: tạm tính theo ĐM quyết toán, rồi ĐM lý thuyết). Tiền trừ = lít vượt × ĐGBQ. ${ap ? '' : '<b>Duyệt mức QT</b> do Admin điền.'}</div></div>
+        <div class="chart-note" style="margin-bottom:0;">Tiêu thụ = tồn đầu + đổ GPS − tồn cuối − rút được loại. Lít vượt = tiêu thụ − Duyệt mức QT × km / 100 (chưa duyệt: tạm tính theo ĐM quyết toán, rồi ĐM lý thuyết). Âm tiền = lít vượt × ĐGBQ. ${ap ? '' : '<b>Duyệt mức QT</b> do Admin điền.'}</div></div>
         <div class="legend-inline"><label style="cursor:pointer;"><input type="checkbox" ${D ? 'checked' : ''} onchange="QT.detail=this.checked;qtRender()"> Hiện tồn đầu / đổ GPS / đổ Dibee / tồn cuối</label><span><span class="qt-sw qt-missing"></span>chưa duyệt</span><span><span class="qt-sw qt-warn"></span>QT ≠ duyệt</span><span><span class="qt-sw qt-dirtysw"></span>chưa lưu</span></div></div>
         <div class="table-scroll-box qt-table" style="max-height:620px;"><table>
-        <thead><tr><th class="qt-stick0">#</th><th class="qt-stick1">Biển số</th><th>Tài xế</th><th class="num">Tổng km</th>${D ? '<th class="num">Tồn đầu</th><th class="num">Đổ GPS</th><th class="num">Đổ Dibee</th>' : ''}<th class="num">Dibee − GPS</th><th class="num">Rút</th>${D ? '<th class="num">Tồn cuối</th>' : ''}<th class="num">Tiêu thụ</th><th class="num">ĐM thực tế</th><th class="num">ĐM lý thuyết</th><th class="num qt-col-qt">ĐM quyết toán</th><th class="num qt-col-duyet">Duyệt mức QT</th><th class="num">Lít vượt</th><th class="num">Tiền trừ (đ)</th>${cfg.thuongApDung ? '<th class="num">Thưởng (đ)</th>' : ''}<th>Phân loại</th><th title="Vì sao áp mức quyết toán / duyệt này (ví dụ: hỗ trợ kẹt xe, xe mới sửa…)">Giải trình định mức</th><th title="Sự việc kỹ thuật của xe trong kỳ (mất tín hiệu GPS, bình dầu rỉ, sửa máy…)">Ghi chú sự cố xe</th></tr></thead>
+        <thead><tr><th class="qt-stick0">#</th><th class="qt-stick1">Biển số</th><th>Tài xế</th><th class="num">Tổng km</th>${D ? '<th class="num">Tồn đầu</th><th class="num">Đổ GPS</th><th class="num">Đổ Dibee</th>' : ''}<th class="num">Dibee − GPS</th><th class="num">Rút</th>${D ? '<th class="num">Tồn cuối</th>' : ''}<th class="num">Tiêu thụ</th><th class="num">ĐM thực tế</th><th class="num">ĐM lý thuyết</th><th class="num qt-col-qt">ĐM quyết toán</th><th class="num qt-col-duyet">Duyệt mức QT</th><th class="num">Lít vượt</th><th class="num">Âm tiền (đ)</th>${cfg.thuongApDung ? '<th class="num">Thưởng (đ)</th>' : ''}<th>Phân loại</th><th title="Vì sao áp mức quyết toán / duyệt này (ví dụ: hỗ trợ kẹt xe, xe mới sửa…)">Giải trình định mức</th><th title="Sự việc kỹ thuật của xe trong kỳ (mất tín hiệu GPS, bình dầu rỉ, sửa máy…)">Ghi chú sự cố xe</th></tr></thead>
         <tbody>${body}</tbody>
         <tfoot><tr class="cont-row"><td class="qt-stick0"></td><td class="qt-stick1">Tổng</td><td>${rows.length} dòng</td><td class="num">${qtF(km)}</td>${D ? `<td class="num">${qtF(S('dau'))}</td><td class="num">${qtF(S('doGps'))}</td><td class="num">${qtF(S('doDibee'))}</td>` : ''}<td class="num">${qtF(S('doDibee') + S('doBoSung') - S('doGps'))}</td><td class="num">${qtF(S('rut'))}</td>${D ? `<td class="num">${qtF(S('ton'))}</td>` : ''}<td class="num">${qtF(S('tieuThu'))}</td><td class="num">${qtF(km ? S('tieuThu') / km * 100 : 0)}</td><td></td><td></td><td></td><td class="num">${qtF(S('litVuot'))}</td><td class="num">${qtF(S('tien'))}</td>${cfg.thuongApDung ? `<td class="num">${qtF(S('thuong'))}</td>` : ''}<td colspan="3"></td></tr></tfoot>
         </table></div></div>`;
@@ -4827,7 +4827,7 @@ function qtConfigHtml(c) {
     const f = (k, label, hint, type) => `<div class="filter-group"><label>${label}</label>${type === 'bool' ? `<select id="qtCfg_${k}"><option value="FALSE" ${String(c[k]).toUpperCase() !== 'TRUE' ? 'selected' : ''}>Tắt</option><option value="TRUE" ${String(c[k]).toUpperCase() === 'TRUE' ? 'selected' : ''}>Bật</option></select>` : `<input id="qtCfg_${k}" value="${qtEsc(c[k])}">`}<div class="qt-sub">${hint}</div></div>`;
     return `<details class="card"><summary class="section-heading" style="cursor:pointer;">Cấu hình (Admin) – cơ chế thưởng dựng sẵn, chưa áp dụng</summary>
         <div class="filter-grid" style="margin-top:12px;">
-            ${f('THUONG_AP_DUNG', 'Áp dụng thưởng', 'Chủ ATT chốt 07/12/2026: chỉ trừ, chưa thưởng', 'bool')}
+            ${f('THUONG_AP_DUNG', 'Áp dụng thưởng', 'Chủ ATT chốt 07/12/2026: chỉ âm tiền, chưa thưởng', 'bool')}
             ${f('THUONG_TY_LE', 'Tỷ lệ thưởng (%)', '% giá trị lít tiết kiệm (dưới mức duyệt) × ĐGBQ')}
             ${f('THUONG_TOI_DA', 'Thưởng tối đa (đ/dòng)', '0 = không giới hạn')}
             ${f('TACH_TAI_XE_MIN_NGAY', 'Tách tài xế từ (ngày)', 'Áp dụng khi Tính lại')}
@@ -4881,7 +4881,7 @@ async function qtRutSave() {
 async function qtLock() {
     if (qtDirtyCount()) { alert('Còn thay đổi chưa lưu. Lưu trước khi chốt kỳ.'); return; }
     const tien = qtRows().reduce((s, r) => s + (r.tien || 0), 0);
-    await qtRun('qt_lock', {}, `Chốt kỳ ${QT.ky}? Tổng tiền trừ ${qtF(tien)} đ. Sau khi chốt, chỉ Admin mở khoá được.`);
+    await qtRun('qt_lock', {}, `Chốt kỳ ${QT.ky}? Tổng âm tiền dầu ${qtF(tien)} đ. Sau khi chốt, chỉ Admin mở khoá được.`);
 }
 
 async function qtUnlock() {
@@ -4925,8 +4925,8 @@ function qtSoChu(n) {
 }
 
 function qtSlipHtml(d, onlyKey) {
-    // Phiếu cho tài xế (chủ ATT 08/12/2026): đơn giản, số nguyên, tô đậm số quan trọng, không ký tá;
-    // liệt kê các lần đổ dầu (không cần số chênh lệch); ĐGBQ là 1 giá chung cho cả đội.
+    // Phiếu cho tài xế (chủ ATT 08/12/2026): số nguyên, tô đậm số quan trọng, không ký tá, dùng "âm tiền" thay "trừ tiền".
+    // Bố cục: 3 ô trên cùng (ĐGBQ · Tiêu hao thực tế · Số tiền âm/dương) → 1. Dầu đã dùng → 2. Cách tính → 3. Các lần đổ dầu → 4. Rút dầu → Ghi chú.
     const info = d.info, per = d.period;
     const dg = Math.round(qtNum(info.dgbq) || 0);
     const locked = info.status === 'Đã chốt';
@@ -4936,80 +4936,110 @@ function qtSlipHtml(d, onlyKey) {
     (d.dibeeGd || []).forEach(t => { if (!t[7]) (gdBy[t[0]] = gdBy[t[0]] || []).push(t); });
     const bsBy = {};
     (d.dos || []).forEach(x => { if (qtNum(x.litBoSung) > 0) (bsBy[x.plate] = bsBy[x.plate] || []).push(x); });
+    const rutBy = {};
+    (d.rut || []).forEach(x => { const k = x.ky + '|' + x.plate + '|' + x.driver; (rutBy[k] = rutBy[k] || []).push(x); });
     const pages = rows.map(r => {
-        const km = Math.round(qtNum(r.km) || 0);
-        const du = qtNum(r.duyet), base = du !== null ? du : (qtNum(r.dmQT) !== null ? qtNum(r.dmQT) : qtNum(r.dmLT));
-        const used = Math.round(qtNum(r.tieuThu) || 0), allow = base !== null ? Math.round(base * (qtNum(r.km) || 0) / 100) : null;
+        const kmRaw = qtNum(r.km) || 0, km = Math.round(kmRaw);
+        const dmLT = qtNum(r.dmLT), du = qtNum(r.duyet), dmQT = qtNum(r.dmQT);
+        const base = du !== null ? du : (dmQT !== null ? dmQT : dmLT);
+        const used = Math.round(qtNum(r.tieuThu) || 0), allow = base !== null ? Math.round(base * kmRaw / 100) : null;
         const vuot = r.litVuot || 0, tien = r.tien || 0, tk = allow !== null ? Math.max(0, allow - used) : 0;
         const dau = Math.round(qtNum(r.dau) || 0), doL = Math.round(qtNum(r.doGps) || 0), ton = Math.round(qtNum(r.ton) || 0), rutL = Math.round(qtNum(r.rutLoai) || 0);
+        const dmTT = qtNum(r.dmTT);
+        // Màu tiêu hao: ≤ định mức quy định xanh dương; vượt ≤ 2 L/100km cam; vượt > 2 L/100km đỏ
+        const over = dmTT !== null && dmLT !== null ? dmTT - dmLT : null;
+        const ttCls = over === null ? '' : over <= 0 ? 'blue' : over <= 2 ? 'orange' : 'red';
+        const ovR = over === null ? 0 : Math.round(over);
+        const ttNote = over === null ? '' : over <= 0 ? `Thấp hơn định mức quy định (${n0(dmLT)})` : (ovR >= 1 ? `Vượt định mức quy định ${ovR} lít/100 km` : 'Vượt nhẹ định mức quy định') + (over <= 2 ? ' (trong mức 2 lít)' : '');
         const fills = (gdBy[r.key] || []).map(t => ({ d: t[1], h: String(t[2]).replace(/^.*\s/, ''), tram: String(t[6] || '').split(' - ')[0], lit: Math.round(qtNum(t[3]) || 0) }))
             .concat((bsBy[r.plate] || []).filter(x => x.date >= r.from && x.date <= r.to).map(x => ({ d: x.date, h: '', tram: 'Đổ ngoài hệ thống' + (x.ghiChu ? ' – ' + x.ghiChu : ''), lit: Math.round(qtNum(x.litBoSung) || 0) })))
             .sort((a, b) => (a.d + a.h).localeCompare(b.d + b.h));
         const fillTot = fills.reduce((s, f) => s + f.lit, 0);
+        const ruts = (rutBy[r.key] || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
         const notes = [];
         if (r.note) notes.push(qtEsc(r.note));
         if (r.ghiChu) notes.push(qtEsc(r.ghiChu));
-        if (rutL) notes.push(`Có ${n0(rutL)} lít dầu rút ra được trừ khỏi dầu đã dùng (không tính cho tài xế).`);
-        if (du === null) notes.push('Định mức chưa được duyệt – số liệu có thể thay đổi.');
+        if (du === null) notes.push('Định mức quyết toán chưa được duyệt – số liệu có thể thay đổi.');
         const so = `QT${d.ky.replace('/', '')}-${String(r.stt).padStart(2, '0')}`;
-        const step = (no, label, val, unit, hint, cls) => `<tr class="${cls || ''}"><td class="no">${no}</td><td class="lb">${label}${hint ? `<div class="hint">${hint}</div>` : ''}</td><td class="val">${val}<span class="u">${unit}</span></td></tr>`;
+        const LT = `<b class="c-lt">${dmLT === null ? '–' : n0(dmLT)}</b>`, QT_ = `<b class="c-qt">${base === null ? '–' : n0(base)}</b>`;
         return `<section class="page">
   ${locked ? '' : '<div class="wm">BẢN NHÁP</div>'}
   <header><div><div class="co">ALC CORPORATION</div><div class="sub">Đội vận tải ATT</div></div><div class="so">Số: ${so}</div></header>
   <h1>PHIẾU QUYẾT TOÁN DẦU</h1>
   <div class="ky">Kỳ lương <b>${qtEsc(d.ky)}</b> &nbsp;(từ ${qtDmy(per.from)} đến ${qtDmy(per.to)})</div>
   <div class="who"><div>Tài xế: <b>${qtEsc(r.driver)}</b></div><div>Xe: <b>${qtEsc(r.plate)}</b> <span class="muted">(${qtEsc(r.dongXe)})</span></div></div>
-  <div class="result ${tien > 0 ? 'bad' : 'good'}">
-    ${tien > 0
-        ? `<div class="rl">SỐ TIỀN DẦU BỊ TRỪ KỲ NÀY</div><div class="rv">${n0(tien)} đồng</div><div class="rw">(${qtSoChu(tien)})</div>`
-        : `<div class="rl">KHÔNG BỊ TRỪ TIỀN DẦU</div><div class="rv">0 đồng</div><div class="rw">${tk > 0 ? `Xe dùng ít hơn định mức <b>${n0(tk)} lít</b>.` : 'Xe dùng dầu trong định mức.'}</div>`}
+  <div class="tiles">
+    <div class="tile"><div class="l">Đơn giá bình quân (cả đội)</div><div class="v">${n0(dg)}<small> đ/lít</small></div><div class="s">Một giá chung cho cả đội trong kỳ</div></div>
+    <div class="tile ${ttCls}"><div class="l">Tiêu hao thực tế</div><div class="v">${dmTT === null ? '–' : n0(dmTT)}<small> lít/100 km</small></div><div class="s">${ttNote || '&nbsp;'}</div></div>
+    <div class="tile ${tien > 0 ? 'red' : 'green'}"><div class="l">Số tiền ${tien > 0 ? 'âm' : 'âm / dương'}</div><div class="v">${tien > 0 ? '−' + n0(tien) : '0'}<small> đ</small></div><div class="s">${tien > 0 ? `${n0(vuot)} lít vượt × ${n0(dg)} đ` : (tk > 0 ? `Dùng ít hơn định mức ${n0(tk)} lít` : 'Trong định mức')}</div></div>
   </div>
-  <h2>Cách tính</h2>
-  <table class="steps">
-    ${step('1', 'Xe chạy được', n0(km), 'km', 'Theo GPS')}
-    ${step('2', 'Dầu xe đã dùng', n0(used), 'lít', `Dầu đầu kỳ ${n0(dau)} + dầu đổ vào ${n0(doL)} − dầu còn cuối kỳ ${n0(ton)}${rutL ? ` − dầu rút ra ${n0(rutL)}` : ''}`)}
-    ${step('3', 'Dầu được dùng theo định mức', allow === null ? '–' : n0(allow), 'lít', `Định mức ${base === null ? '–' : n0(base)} lít/100 km × ${n0(km)} km`)}
-    ${step('4', 'Dầu dùng vượt định mức', n0(vuot), 'lít', vuot > 0 ? 'Dòng 2 − dòng 3' : 'Không vượt', vuot > 0 ? 'hl' : '')}
-    ${step('5', 'Tiền trừ', n0(tien), 'đồng', `${n0(vuot)} lít × ${n0(dg)} đồng/lít (giá dầu bình quân chung cả đội)`, tien > 0 ? 'hl' : '')}
-  </table>
-  <h2>Các lần đổ dầu trong kỳ <span class="muted">(${fills.length} lần · tổng ${n0(fillTot)} lít)</span></h2>
-  ${fills.length ? `<table class="fills"><thead><tr><th>#</th><th>Ngày</th><th>Giờ</th><th>Nơi đổ</th><th>Số lít</th></tr></thead><tbody>${fills.map((f, i) => `<tr><td>${i + 1}</td><td>${qtDmy(f.d)}</td><td>${qtEsc(f.h)}</td><td>${qtEsc(f.tram)}</td><td class="r"><b>${n0(f.lit)}</b></td></tr>`).join('')}</tbody></table>`
+  <div class="legend"><span><i class="sw blue"></i>Thấp hơn định mức quy định</span><span><i class="sw orange"></i>Vượt đến 2 lít/100 km</span><span><i class="sw red"></i>Vượt trên 2 lít/100 km</span></div>
+  <div class="cols">
+    <div><h2>1. Dầu đã dùng trong kỳ</h2><table class="t calc">
+      <tr><td>Dầu tồn đầu kỳ</td><td>${n0(dau)} lít</td></tr>
+      <tr><td>+ Dầu đổ vào trong kỳ</td><td>${n0(doL)} lít</td></tr>
+      <tr><td>− Dầu tồn cuối kỳ</td><td>${n0(ton)} lít</td></tr>
+      ${rutL ? `<tr><td>− Dầu rút ra (không tính cho tài xế)</td><td>${n0(rutL)} lít</td></tr>` : ''}
+      <tr class="sum"><td>= Dầu đã dùng</td><td><b>${n0(used)} lít</b></td></tr>
+      <tr><td>Quãng đường xe chạy</td><td><b>${n0(km)} km</b></td></tr>
+      <tr class="sum"><td>Tiêu hao thực tế</td><td><b class="t-${ttCls}">${dmTT === null ? '–' : n0(dmTT)} lít/100 km</b></td></tr></table></div>
+    <div><h2>2. Cách tính</h2><table class="t calc">
+      <tr><td>Định mức quy định (theo loại xe)</td><td>${LT} lít/100 km</td></tr>
+      <tr><td>Định mức quyết toán${du === null ? ' <i>(chưa duyệt)</i>' : ''}</td><td>${QT_} lít/100 km</td></tr>
+      <tr><td>Dầu được dùng<div class="m">${base === null ? '–' : n0(base)} × ${n0(km)} km ÷ 100</div></td><td><b>${allow === null ? '–' : n0(allow)} lít</b></td></tr>
+      <tr><td>Dầu dùng vượt<div class="m">${n0(used)} − ${allow === null ? '–' : n0(allow)}${vuot > 0 ? '' : ' (không vượt)'}</div></td><td><b>${n0(vuot)} lít</b></td></tr>
+      <tr><td>Đơn giá bình quân (cả đội)</td><td>${n0(dg)} đ/lít</td></tr>
+      <tr class="sum ${tien > 0 ? 'neg' : ''}"><td>Số tiền âm<div class="m">${n0(vuot)} lít × ${n0(dg)} đ</div></td><td><b>${tien > 0 ? '−' + n0(tien) : '0'} đ</b></td></tr></table>
+      ${tien > 0 ? `<div class="chu">Bằng chữ: <i>Âm ${qtSoChu(tien).toLowerCase()}.</i></div>` : ''}</div>
+  </div>
+  <h2>3. Các lần đổ dầu trong kỳ <span class="muted">(${fills.length} lần · tổng ${n0(fillTot)} lít)</span></h2>
+  ${fills.length ? `<table class="t fills"><thead><tr><th>#</th><th>Ngày</th><th>Giờ</th><th>Nơi đổ</th><th>Số lít</th></tr></thead><tbody>${fills.map((f, i) => `<tr><td>${i + 1}</td><td>${qtDmy(f.d)}</td><td>${qtEsc(f.h)}</td><td>${qtEsc(f.tram)}</td><td class="r"><b>${n0(f.lit)}</b></td></tr>`).join('')}</tbody></table>`
             : '<div class="muted">Chưa có danh sách lần đổ dầu (kế toán bấm Tính lại từ dữ liệu để cập nhật).</div>'}
+  ${ruts.length ? `<h2>4. Các lần rút dầu <span class="muted">(${ruts.length} lần)</span></h2><table class="t fills ruts"><thead><tr><th>#</th><th>Ngày</th><th>Số lít</th><th>Xử lý</th><th>Ghi chú</th></tr></thead><tbody>${ruts.map((x, i) => {
+            const ex = x.quyetDinh === QT_RUT.EXCLUDE, keep = x.quyetDinh === QT_RUT.KEEP;
+            return `<tr><td>${i + 1}</td><td>${qtDmy(x.date)}</td><td class="r"><b>${n0(x.lit)}</b></td><td class="${ex ? 'ok' : keep ? 'warn' : ''}">${ex ? 'Được loại khỏi dầu đã dùng' : keep ? 'Tính vào dầu đã dùng' : 'Chưa xem xét'}</td><td>${qtEsc(x.lyDo || '')}</td></tr>`;
+        }).join('')}</tbody></table>` : ''}
   ${notes.length ? `<h2>Ghi chú</h2><ul class="notes">${notes.map(n => `<li>${n}</li>`).join('')}</ul>` : ''}
   <div class="foot">Có thắc mắc về phiếu này, liên hệ Kế toán đội.${locked ? '' : ' <b>Bản nháp – số liệu chưa chốt.</b>'}</div>
 </section>`;
     }).join('');
     const title = onlyKey && rows[0] ? `Phieu quyet toan dau ${d.ky.replace('/', '-')} ${rows[0].plate} ${rows[0].driver}` : `Phieu quyet toan dau doi 1 ${d.ky.replace('/', '-')}`;
     return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>${qtEsc(title)}</title><style>
-@page { size: A4; margin: 10mm 12mm; }
+@page { size: A4; margin: 9mm 11mm; }
 * { box-sizing: border-box; }
-body { font-family: "Segoe UI", Arial, sans-serif; font-size: 12pt; color: #111; margin: 0; background: #e5e7eb; }
+body { font-family: "Segoe UI", Arial, sans-serif; font-size: 11pt; color: #111; margin: 0; background: #e5e7eb; }
 .bar { position: sticky; top: 0; background: #0f172a; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; font-size: 13px; z-index: 5; }
 .bar button { font: inherit; padding: 6px 14px; border: 0; border-radius: 6px; background: #0aa2e8; color: #fff; cursor: pointer; font-weight: 600; }
-.page { position: relative; width: 210mm; min-height: 296mm; margin: 12px auto; padding: 12mm 14mm; background: #fff; overflow: hidden; page-break-after: always; break-after: page; }
+.page { position: relative; width: 210mm; min-height: 296mm; margin: 12px auto; padding: 11mm 13mm; background: #fff; overflow: hidden; page-break-after: always; break-after: page; }
 .wm { position: absolute; top: 45%; left: 0; right: 0; text-align: center; font-size: 80pt; font-weight: 800; color: rgba(220, 38, 38, .07); transform: rotate(-24deg); pointer-events: none; }
-header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 6px; }
-.co { font-weight: 800; font-size: 14pt; } .sub { color: #475569; font-size: 10.5pt; } .so { font-size: 10.5pt; color: #334155; }
-h1 { text-align: center; font-size: 20pt; margin: 14px 0 2px; letter-spacing: 1px; }
-.ky { text-align: center; font-size: 12pt; color: #334155; }
-.who { display: flex; justify-content: space-between; gap: 12px; margin: 14px 0 10px; padding: 10px 14px; background: #f1f5f9; border-radius: 8px; font-size: 13pt; }
-.who b { font-size: 15pt; } .muted { color: #64748b; font-weight: 400; font-size: 11pt; }
-.result { text-align: center; border-radius: 10px; padding: 12px 10px; margin: 6px 0 4px; border: 2px solid; }
-.result.bad { background: #fef2f2; border-color: #dc2626; } .result.bad .rv { color: #b91c1c; }
-.result.good { background: #f0fdf4; border-color: #16a34a; } .result.good .rv { color: #15803d; }
-.rl { font-size: 12pt; font-weight: 700; letter-spacing: .5px; } .rv { font-size: 30pt; font-weight: 800; line-height: 1.15; } .rw { font-size: 11pt; color: #334155; }
-h2 { font-size: 13pt; margin: 16px 0 6px; }
+header { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 2px solid #0f172a; padding-bottom: 5px; }
+.co { font-weight: 800; font-size: 14pt; } .sub { color: #475569; font-size: 10pt; } .so { font-size: 10pt; color: #334155; }
+h1 { text-align: center; font-size: 19pt; margin: 10px 0 0; letter-spacing: 1px; }
+.ky { text-align: center; font-size: 11.5pt; color: #334155; }
+.who { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 8px; padding: 8px 14px; background: #f1f5f9; border-radius: 8px; font-size: 12.5pt; }
+.who b { font-size: 14.5pt; } .muted { color: #64748b; font-weight: 400; font-size: 10.5pt; }
+.tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.tile { border: 2px solid #cbd5e1; border-radius: 8px; padding: 7px 10px; }
+.tile .l { font-size: 10pt; font-weight: 700; color: #334155; } .tile .v { font-size: 22pt; font-weight: 800; line-height: 1.2; } .tile .v small { font-size: 10pt; font-weight: 600; } .tile .s { font-size: 9.5pt; color: #475569; }
+.tile.blue { border-color: #2563eb; background: #eff6ff; } .tile.blue .v { color: #1d4ed8; }
+.tile.orange { border-color: #f59e0b; background: #fffbeb; } .tile.orange .v { color: #c2410c; }
+.tile.red { border-color: #dc2626; background: #fef2f2; } .tile.red .v { color: #b91c1c; }
+.tile.green { border-color: #16a34a; background: #f0fdf4; } .tile.green .v { color: #15803d; }
+.t-blue { color: #1d4ed8; } .t-orange { color: #c2410c; } .t-red { color: #b91c1c; }
+.legend, .leg2 { display: flex; gap: 14px; font-size: 8.5pt; color: #64748b; margin: 4px 0 0; } .sw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.sw.blue { background: #2563eb; } .sw.orange { background: #f59e0b; } .sw.red { background: #dc2626; }
+.c-lt { color: #1d4ed8; font-size: 12.5pt; } .c-qt { color: #7c3aed; font-size: 12.5pt; }
+h2 { font-size: 12pt; margin: 12px 0 5px; }
 table { border-collapse: collapse; width: 100%; }
-.steps td { border-bottom: 1px solid #e2e8f0; padding: 7px 8px; vertical-align: middle; }
-.steps .no { width: 34px; } .steps .no { font-weight: 800; color: #fff; text-align: center; } .steps .no { background: #0f172a; border-radius: 50%; }
-.steps td.no { background: none; } .steps td.no::before { content: none; }
-.steps .lb { font-size: 12.5pt; } .hint { font-size: 10.5pt; color: #64748b; margin-top: 1px; }
-.steps .val { text-align: right; white-space: nowrap; font-size: 17pt; font-weight: 800; width: 34%; } .u { font-size: 11pt; font-weight: 600; color: #475569; margin-left: 5px; }
-.steps tr.hl td { background: #fef2f2; } .steps tr.hl .val { color: #b91c1c; }
-.steps .no { font-size: 13pt; color: #0f172a; }
-.fills th, .fills td { border: 1px solid #cbd5e1; padding: 4px 8px; font-size: 11.5pt; } .fills th { background: #f1f5f9; text-align: left; } .fills .r { text-align: right; }
-.notes { margin: 0; padding-left: 20px; font-size: 11.5pt; }
-.foot { margin-top: 18px; font-size: 10.5pt; color: #475569; border-top: 1px dashed #cbd5e1; padding-top: 6px; }
+.cols { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.t td, .t th { border: 1px solid #cbd5e1; padding: 4px 7px; }
+.t th { background: #f1f5f9; text-align: left; font-size: 10pt; }
+.calc td:last-child { text-align: right; white-space: nowrap; width: 40%; font-size: 11.5pt; }
+.calc tr.sum td { background: #f8fafc; font-weight: 700; } .calc tr.sum.neg td { background: #fef2f2; color: #b91c1c; }
+.m { color: #64748b; font-size: 9pt; font-weight: 400; } .chu { margin-top: 4px; font-size: 10pt; }
+.fills td { font-size: 10.5pt; } .fills th:nth-child(1) { width: 6%; } .fills th:nth-child(2) { width: 16%; } .fills:not(.ruts) th:nth-child(3) { width: 9%; } .fills:not(.ruts) th:nth-child(5) { width: 12%; } .ruts th:nth-child(3) { width: 11%; } .ruts th:nth-child(4) { width: 30%; } .fills .r { text-align: right; } .fills td.ok { color: #15803d; font-weight: 700; } .fills td.warn { color: #c2410c; font-weight: 700; }
+.notes { margin: 0; padding-left: 20px; font-size: 10.5pt; }
+.foot { margin-top: 14px; font-size: 10pt; color: #475569; border-top: 1px dashed #cbd5e1; padding-top: 6px; }
 @media print { body { background: #fff; } .bar { display: none; } .page { margin: 0; width: auto; min-height: 0; padding: 0; } .page:last-child { page-break-after: auto; break-after: auto; } }
 </style></head><body><div class="bar"><span>${rows.length} phiếu · kỳ ${qtEsc(d.ky)}${locked ? '' : ' · <b>BẢN NHÁP</b> (chưa chốt kỳ)'}</span><button onclick="window.print()">In / Lưu PDF</button></div>${pages || '<p style="padding:20px">Không có dòng nào.</p>'}</body></html>`;
 }
@@ -5262,7 +5292,7 @@ function qtBuildWorkbook(d) {
     X.set(T, 2, 1, locked ? `Đã chốt: ${info.lockedBy} lúc ${info.lockedAt}` : `BẢN NHÁP – chưa chốt (cập nhật ${info.updated} bởi ${info.updatedBy})`, locked ? st.subB : st.draft); T.merges.push('B2:O2');
     X.set(T, 3, 1, repTxt, st.sub); T.merges.push('B3:O3');
     X.set(T, 3, 22, 'ĐGBQ (đ/L):', st.subB); X.set(T, 3, 23, qtNum(info.dgbq), X.style({ b: true, fmt: '#,##0', fill: 'FFF2CC', border: B }));
-    const H = ['STT', 'Số xe', 'Loại xe', 'Tên tài xế', 'Tổng km', 'Km tuyến "H"', 'Số lít đầu tháng', 'Số lít đổ - Eup', 'Số lít đổ - Dibee', 'Chênh lệch\n(Dibee/Eup)', 'Số lít rút', 'Số lít tồn cuối tháng', 'Nhiên liệu tiêu thụ', 'Định mức thực tế (Lít/100Km)', 'Định mức lý thuyết (Lít/100Km)', 'Định mức quyết toán (Lít/100Km)', 'Duyệt mức QT', 'Chênh lệch\n(Thực tế/ Lý thuyết)', 'Giải trình định mức', 'Ghi chú sự cố xe', 'Phân loại', 'Số lít rút loại khỏi tiêu thụ', 'Lít vượt mức duyệt', 'Số tiền trừ (đ)', 'Lít đổ bổ sung\n(ngoài hệ thống / phiếu)'];
+    const H = ['STT', 'Số xe', 'Loại xe', 'Tên tài xế', 'Tổng km', 'Km tuyến "H"', 'Số lít đầu tháng', 'Số lít đổ - Eup', 'Số lít đổ - Dibee', 'Chênh lệch\n(Dibee/Eup)', 'Số lít rút', 'Số lít tồn cuối tháng', 'Nhiên liệu tiêu thụ', 'Định mức thực tế (Lít/100Km)', 'Định mức lý thuyết (Lít/100Km)', 'Định mức quyết toán (Lít/100Km)', 'Duyệt mức QT', 'Chênh lệch\n(Thực tế/ Lý thuyết)', 'Giải trình định mức', 'Ghi chú sự cố xe', 'Phân loại', 'Số lít rút loại khỏi tiêu thụ', 'Lít vượt mức duyệt', 'Số tiền âm (đ)', 'Lít đổ bổ sung\n(ngoài hệ thống / phiếu)'];
     if (cfg.thuongApDung) H.push('Thưởng (đ)');
     H.forEach((h, c) => X.set(T, 4, c, h, c === 15 ? st.headG : c === 16 ? st.headY : st.head));
     T.heights[4] = 60; T.freeze = [4, 4];

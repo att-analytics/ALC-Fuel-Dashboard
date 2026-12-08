@@ -1101,6 +1101,7 @@ details.card[open] > summary::before { content: "▾ "; }
 const IMPORT_KINDS = {
     gps: { label: 'GPS – Báo cáo tiêu hao nhiên liệu', sheet: 'Data GPS', cols: 25 },
     dibee: { label: 'Dibee – Lịch sử giao dịch', sheet: 'Data Dibee', cols: 13 },
+    dibee_ngoai: { label: 'Dibee – Lịch sử giao dịch đổ ngoài', sheet: 'Data Dibee ngoài', cols: 14 },
     leader: { label: 'Leader – Danh sách lệnh', sheet: 'Data Leader', cols: 21 },
     maint: { label: 'TLG – Báo cáo tuần sửa chữa, bảo dưỡng', sheet: 'Bảo trì PT', cols: 6 }
 };
@@ -1170,6 +1171,7 @@ const _isPlate = p => /^\d{2}[A-Z]{1,2}\d?-?\s?\d{3}\.?\d{2}$/.test(p.replace(/\
 function detectImportKind(aoa) {
     const text = aoa.slice(0, 15).map(r => (r || []).map(_normKey).join(' | ')).join('\n');
     if (text.includes('báo cáo tiêu hao nhiên liệu') || (text.includes('dừng xe không tắt máy') && text.includes('số lít đầu ngày'))) return 'gps';
+    if (text.includes('giao dịch đổ ngoài')) return 'dibee_ngoai';
     if (text.includes('lịch sử giao dịch') || text.includes('thời gian giao dịch')) return 'dibee';
     if (text.includes('số lệnh') && text.includes('loại lệnh')) return 'leader';
     if (text.includes('quản lý xe đầu kéo') || text.includes('đủ điều kiện hoạt động')) return 'maint';
@@ -1251,6 +1253,51 @@ function parseDibeeExport(aoa) {
     const totalRow = aoa.slice(h + 1).find(r => r && r.some(c => _normKey(c) === 'tổng'));
     const check = totalRow ? { totalLit: impNum(totalRow[idx[6]]), sumLit } : null;
     return _summary('dibee', rows, errors, dates, { check });
+}
+
+// ---------------- DIBEE – ĐỔ NGOÀI ----------------
+// File "ExternalTransactionHistory": giao dịch đổ dầu ngoài trạm liên kết do kế toán nhập tay trên Dibee.
+// Có dòng "Khoảng thời gian | yyyy/mm/dd | Đến | yyyy/mm/dd" → máy chủ thay toàn bộ giao dịch trong khoảng này.
+const DIBEE_NGOAI_COLS = ['thời gian giao dịch', 'biển số xe', 'tên tài xế', 'sản phẩm', 'đơn giá', 'số lít', 'số tiền',
+    'thành tiền trước thuế (đ)', 'số odo', 'trạm xăng', 'địa chỉ', 'tạo bởi', 'ngày tạo', 'ghi chú'];
+
+function parseDibeeNgoai(aoa) {
+    const h = aoa.findIndex(r => r && r.some(c => _normKey(c) === 'thời gian giao dịch'));
+    if (h < 0) throw new Error('Không tìm thấy dòng tiêu đề có cột "Thời gian giao dịch" của file Dibee đổ ngoài.');
+    const hdr = aoa[h].map(_normKey);
+    const idx = DIBEE_NGOAI_COLS.map(name => hdr.indexOf(name));
+    const missing = DIBEE_NGOAI_COLS.filter((n, i) => idx[i] < 0 && i < 7);
+    if (missing.length) throw new Error('File Dibee đổ ngoài thiếu cột: ' + missing.join(', '));
+    const get = (r, k) => idx[k] >= 0 ? r[idx[k]] : null;
+    // Khoảng thời gian của file
+    const ymd = v => { const m = _norm(v).match(/(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})/); if (m) return `${m[1]}-${_pad(m[2])}-${_pad(m[3])}`; const d = impParseDate(v); return d ? `${d.y}-${_pad(d.m)}-${_pad(d.d)}` : ''; };
+    const kr = aoa.slice(0, h).find(r => r && _normKey(r[0]) === 'khoảng thời gian');
+    let rangeFrom = '', rangeTo = '';
+    if (kr) { const vals = kr.slice(1).filter(v => v !== null && v !== '' && _normKey(v) !== 'đến'); rangeFrom = ymd(vals[0]); rangeTo = ymd(vals[1]); }
+
+    const rows = [], errors = [], dates = [];
+    let sumLit = 0;
+    for (let i = h + 1; i < aoa.length; i++) {
+        const r = aoa[i] || [];
+        const rawT = get(r, 0), rawBs = get(r, 1);
+        if ((rawT === null || rawT === '') && (rawBs === null || rawBs === '')) continue;
+        const d = impParseDate(rawT);
+        const bs = impPlate(rawBs);
+        if (!d || !bs) { errors.push(`Dòng ${i + 1}: ${!d ? 'thời gian không hợp lệ "' + _norm(rawT) + '"' : 'thiếu biển số'}`); continue; }
+        const dc = impParseDate(get(r, 12));
+        const out = [
+            impDateTimeToken(d), bs, _norm(get(r, 2)), _norm(get(r, 3)), impNum(get(r, 4)), impNum(get(r, 5)), impNum(get(r, 6)),
+            impNum(get(r, 7)), impNum(get(r, 8)), _norm(get(r, 9)), _norm(get(r, 10)), _norm(get(r, 11)),
+            dc ? impDateTimeToken(dc) : _norm(get(r, 12)), _norm(get(r, 13))
+        ];
+        sumLit += +out[5] || 0;
+        rows.push(out);
+        dates.push(`${d.y}-${_pad(d.m)}-${_pad(d.d)}`);
+    }
+    const sorted = dates.slice().sort();
+    if (!rangeFrom) rangeFrom = sorted[0] || '';
+    if (!rangeTo) rangeTo = sorted[sorted.length - 1] || '';
+    return _summary('dibee_ngoai', rows, errors, dates, { rangeFrom, rangeTo, sumLit });
 }
 
 // ---------------- LEADER ----------------
@@ -1389,9 +1436,10 @@ function parseImportAoa(aoa) {
     const kind = detectImportKind(aoa);
     if (kind === 'gps') return parseGpsReport(aoa);
     if (kind === 'dibee') return parseDibeeExport(aoa);
+    if (kind === 'dibee_ngoai') return parseDibeeNgoai(aoa);
     if (kind === 'leader') return parseLeaderExport(aoa);
     if (kind === 'maint') return parseMaintReport(aoa);
-    throw new Error('Không nhận ra loại file. Chỉ hỗ trợ "Báo cáo tiêu hao nhiên liệu" (GPS), "Lịch sử giao dịch" (Dibee), danh sách lệnh Leader và báo cáo tuần TLG (sửa chữa, bảo dưỡng).');
+    throw new Error('Không nhận ra loại file. Chỉ hỗ trợ "Báo cáo tiêu hao nhiên liệu" (GPS), "Lịch sử giao dịch" / "Lịch sử giao dịch đổ ngoài" (Dibee), danh sách lệnh Leader và báo cáo tuần TLG (sửa chữa, bảo dưỡng).');
 }
 
 if (typeof module !== 'undefined') module.exports = { parseImportAoa, parseMaintReport, detectImportKind, impNum, impParseDate, impDuration, impPercent };
@@ -2154,6 +2202,8 @@ async function onImportFiles(fileList) {
 
 // Tham số gửi kèm khi nhập Leader: thay thế toàn bộ lệnh trong khoảng Ngày HT (Code.gs 2.9)
 function importOptsPayload(item) {
+    const p = item.parsed;
+    if (p && p.kind === 'dibee_ngoai') return { rangeFrom: p.rangeFrom ? 'D:' + p.rangeFrom : '', rangeTo: p.rangeTo ? 'D:' + p.rangeTo : '' };   // 2.23: thay theo khoảng
     const o = item.opts;
     if (!o) return {};
     return { replaceRange: !!o.replace, replaceFrom: o.from ? 'D:' + o.from : '', replaceTo: o.to ? 'D:' + o.to : '' };
@@ -2224,7 +2274,9 @@ function renderImportFiles() {
             const unk = (r.unknownPlates || []).length ? ` Biển số chưa có trong Data box: ${r.unknownPlates.slice(0, 8).map(escapeHtml).join(', ')}${r.unknownPlates.length > 8 ? '…' : ''}.` : '';
             const isUpsert = p.kind === 'leader';
             if (it.state === 'ready') {
-                const what = p.kind === 'maint'
+                const what = p.kind === 'dibee_ngoai'
+                    ? `Khoảng ${escapeHtml(r.replaceFrom)} → ${escapeHtml(r.replaceTo)}: sheet '${IMPORT_KINDS[p.kind].sheet}' đang có <b>${formatNum(r.inRangeBefore)}</b> giao dịch · <b>${formatNum(r.added)}</b> giao dịch mới${r.removed ? ` · gỡ <b class="txt-bad">${formatNum(r.removed)}</b> giao dịch đã sửa / xoá trên Dibee` : ''} · ${formatNum(r.unchanged)} giao dịch không đổi`
+                    : p.kind === 'maint'
                     ? `<b>${formatNum(r.added)}</b> dòng mới${r.updated ? ` · <b>${formatNum(r.updated)}</b> dòng sẽ được cập nhật` : ''}${r.duplicates ? ` · <b>${formatNum(r.duplicates)}</b> dòng không đổi` : ''} sẽ ghi vào sheet 'Bảo trì PT'`
                     : isUpsert
                     ? `<b>${formatNum(r.added)}</b> dòng lệnh mới sẽ được thêm${r.updated ? ` · <b>${formatNum(r.updated)}</b> dòng lệnh đã có sẽ được cập nhật (có thay đổi)` : ''}${r.duplicates ? ` · <b>${formatNum(r.duplicates)}</b> dòng không đổi` : ''}`

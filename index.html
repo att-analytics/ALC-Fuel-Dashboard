@@ -4964,18 +4964,18 @@ function qtSlipHtml(d, onlyKey, opt) {
         const used = Math.round(qtNum(r.tieuThu) || 0), allow = base !== null ? Math.round(base * kmRaw / 100) : null;
         const vuot = r.litVuot || 0, tien = r.tien || 0, tk = allow !== null ? Math.max(0, allow - used) : 0;
         const dau = Math.round(qtNum(r.dau) || 0), doL = Math.round(qtNum(r.doGps) || 0), ton = Math.round(qtNum(r.ton) || 0), rutL = Math.round(qtNum(r.rutLoai) || 0);
+        const r1 = v => v === null ? null : Math.round(v * 10) / 10, n1 = v => v === null ? '–' : qtF(r1(v), 1);   // tiêu hao, ĐMQĐ: 1 số thập phân
         const dmTT = qtNum(r.dmTT);
         // Màu tiêu hao: ≤ định mức quy định xanh dương; vượt ≤ 2 L/100km cam; vượt > 2 L/100km đỏ
-        const over = dmTT !== null && dmLT !== null ? dmTT - dmLT : null;
+        const over = dmTT !== null && dmLT !== null ? Math.round((r1(dmTT) - r1(dmLT)) * 10) / 10 : null;
         const ttCls = over === null ? '' : over <= 0 ? 'blue' : over <= 2 ? 'orange' : 'red';
-        const ovR = over === null ? 0 : Math.round(over);
-        const ttNote = over === null ? '' : over <= 0 ? `${Math.round(dmTT) < Math.round(dmLT) ? 'Thấp hơn' : 'Không vượt'} ĐMQĐ (${n0(dmLT)} lít/100 km)` : (ovR >= 1 ? `Vượt ĐMQĐ <b class="ov">${ovR} lít/100 km</b>` : 'Vượt nhẹ ĐMQĐ (dưới 1 lít/100 km)');
+                const ttNote = over === null ? '' : over <= 0 ? `${over < 0 ? 'Thấp hơn' : 'Bằng'} ĐMQĐ (${n1(dmLT)} lít/100 km)` : `Vượt ĐMQĐ <b class="ov">${n1(over)} lít/100 km</b>`;
         const fills = (gdBy[r.key] || []).map(t => ({ d: t[1], h: String(t[2]).replace(/^.*\s/, ''), tram: String(t[6] || '').split(' - ')[0], lit: Math.round(qtNum(t[3]) || 0) }))
             .concat((bsBy[r.plate] || []).filter(x => x.date >= r.from && x.date <= r.to).map(x => ({ d: x.date, h: '', tram: 'Đổ ngoài hệ thống' + (x.ghiChu ? ' – ' + x.ghiChu : ''), lit: Math.round(qtNum(x.litBoSung) || 0) })))
             .sort((a, b) => (a.d + a.h).localeCompare(b.d + b.h));
         const fillTot = fills.reduce((s, f) => s + f.lit, 0);
         const ruts = (rutBy[r.key] || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
-        const LT_ = () => `<b class="c-lt">${dmLT === null ? '–' : n0(dmLT)}</b>`, QT__ = () => `<b class="c-qt">${base === null ? '–' : n0(base)}</b>`;
+        const LT_ = () => `<b class="c-lt">${n1(dmLT)}</b>`, QT__ = () => `<b class="c-qt">${base === null ? '–' : n0(base)}</b>`;
         const notes = [];
         if (r.note) notes.push(qtEsc(r.note));
         if (r.ghiChu) notes.push(qtEsc(r.ghiChu));
@@ -4990,7 +4990,7 @@ function qtSlipHtml(d, onlyKey, opt) {
         if (rutL) L.rut = ln('Dầu rút ra (không tính cho tài xế)', `${n0(rutL)} lít`);
         L.used = ln('Dầu đã dùng', `<b>${n0(used)} lít</b>`, { cls: 'sum', f: `(${L.dau.k}) + (${L.do.k}) − (${L.ton.k})${L.rut ? ` − (${L.rut.k})` : ''}` });
         L.km = ln('Quãng đường xe chạy', `<b>${n0(km)} km</b>`);
-        L.tt = ln('Tiêu hao thực tế', `<b class="t-${ttCls}">${dmTT === null ? '–' : n0(dmTT)} lít/100 km</b>`, { cls: 'sum', f: `(${L.used.k}) ÷ (${L.km.k}) × 100` });
+        L.tt = ln('Tiêu hao thực tế', `<b class="t-${ttCls}">${n1(dmTT)} lít/100 km</b>`, { cls: 'sum', f: `(${L.used.k}) ÷ (${L.km.k}) × 100` });
         const tb1 = Object.values(L).map(x => x.html).join('');
         const M = {};
         M.lt = ln('Định mức quy định (ĐMQĐ)', `${LT_()} lít/100 km`);
@@ -5009,7 +5009,7 @@ function qtSlipHtml(d, onlyKey, opt) {
   <div class="who"><div>Tài xế: <b>${qtEsc(r.driver)}</b></div><div>Xe: <b>${qtEsc(r.plate)}</b> <span class="muted">(${qtEsc(r.dongXe)})</span></div></div>
   <div class="tiles">
     <div class="tile"><div class="l">Đơn giá bình quân</div><div class="v">${n0(dg)}<small> đ/lít</small></div><div class="s">Giá dầu bình quân tháng ${qtEsc(d.ky)}</div></div>
-    <div class="tile ${ttCls}"><div class="l">Tiêu hao thực tế</div><div class="v">${dmTT === null ? '–' : n0(dmTT)}<small> lít/100 km</small></div><div class="s">${ttNote || '&nbsp;'}</div></div>
+    <div class="tile ${ttCls}"><div class="l">Tiêu hao thực tế</div><div class="v">${n1(dmTT)}<small> lít/100 km</small></div><div class="s">${ttNote || '&nbsp;'}</div></div>
     <div class="tile ${tien > 0 ? 'red' : 'green'}"><div class="l">Số tiền ${tien > 0 ? 'âm' : 'âm / dương'}</div><div class="v">${tien > 0 ? '−' + n0(tien) : '0'}<small> đ</small></div><div class="s">${tien > 0 ? `${n0(vuot)} lít vượt × ${n0(dg)} đ` : (tk > 0 ? `Dùng ít hơn định mức ${n0(tk)} lít` : 'Trong định mức')}</div></div>
   </div>
   <div class="cols">

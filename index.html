@@ -5431,8 +5431,17 @@ function qtBuildWorkbook(d) {
     const rows = d.rows.slice().sort((a, b) => a.stt - b.stt);
     const plates = [];
     rows.forEach(r => { if (plates.indexOf(r.plate) < 0) plates.push(r.plate); });
+    // Chỉ lấy những ngày GPS nằm trong khoảng quyết toán của các dòng xe đó (xe đổi tài xế / có ngày không chạy
+    // chỉ quyết toán một đoạn) → số đầu kỳ, đổ, tồn cuối, km trên sheet XU LY DU LIEU khớp với trang.
+    const isoOf = v => { const m = String(v || '').match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : String(v || '').slice(0, 10); };
+    const spans = {};
+    rows.forEach(r => { (spans[r.plate] = spans[r.plate] || []).push([r.from, r.to]); });
     const gpsBy = {};
-    (d.gps || []).forEach(g => { (gpsBy[g[0]] = gpsBy[g[0]] || []).push(g.slice(1)); });
+    (d.gps || []).forEach(g => {
+        const di = isoOf(g[1]), sp = spans[g[0]];
+        if (sp && !sp.some(([f, t]) => (!f || di >= f) && (!t || di <= t))) return;
+        (gpsBy[g[0]] = gpsBy[g[0]] || []).push(g.slice(1));
+    });
 
     // ---------- 1 + 2. Báo cáo ngày GPS (bản gốc ẩn + XU LY DU LIEU) ----------
     const sumRowOf = {};

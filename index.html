@@ -502,6 +502,9 @@ details.card[open] > summary::before { content: "▾ "; }
 .qt-idle { color: #9a3412; font-style: italic; }
 .qt-auto { margin-top: 3px; font-size: 11px; line-height: 1.35; color: #9a3412; background: #fff7ed; border-left: 3px solid #fb923c; padding: 2px 6px; max-width: 260px; white-space: normal; }
 
+.qt-run { white-space: nowrap; font-size: 12.5px; color: #334155; }
+.qt-run-x { color: #c2410c; font-weight: 700; cursor: help; }
+
     </style>
 </head>
 <body>
@@ -4724,8 +4727,9 @@ function qtTableHtml(rows, cfg, locked, can) {
         const drvNote = r.driverLeader && r.driver !== r.driverLeader ? ` title="Theo Leader: ${qtEsc(r.driverLeader)}"` : '';
         return `<tr>
             <td class="txt-muted qt-stick0">${r.stt}</td>
-            <td class="plate qt-stick1">${qtEsc(r.plate)}<div class="qt-sub">${qtEsc(r.dongXe)}${Number(r.segs) > 1 || r.from !== QT.data.period.from || r.to !== QT.data.period.to ? ` · ${qtDmy(r.from).slice(0, 5)}→${qtDmy(r.to).slice(0, 5)}` : ''}</div></td>
-            <td${drvNote}>${inp(r, 'driver', 135, ed)}${!r.driver ? '<div class="qt-sub qt-idle">Xe không chạy (không có lệnh Leader)</div>' : r.leaderTu ? `<div class="qt-sub">Lệnh Leader ${qtDmy(r.leaderTu).slice(0, 5)}→${qtDmy(r.leaderDen).slice(0, 5)}</div>` : ''}</td>
+            <td class="plate qt-stick1">${qtEsc(r.plate)}<div class="qt-sub">${qtEsc(r.dongXe)}</div></td>
+            <td${drvNote}>${inp(r, 'driver', 135, ed)}</td>
+            <td class="qt-run${r.ghiChuTD ? ' qt-run-x' : ''}"${r.ghiChuTD ? ` title="${qtEsc(r.ghiChuTD)}"` : ''}>${r.leaderTu ? `${qtDmy(r.leaderTu).slice(0, 5)} – ${qtDmy(r.leaderDen).slice(0, 5)}` : '–'}</td>
             <td class="num">${qtF(r.km)}</td>
             ${D ? `<td class="num">${qtF(r.dau)}</td><td class="num">${qtF(r.doGps)}</td><td class="num">${qtF(r.doDibee)}${bs ? `<div class="qt-sub">+${qtF(bs)} bổ sung</div>` : ''}</td>` : ''}
             <td class="num ${gapBad ? 'qt-bad' : 'txt-muted'}" title="Đổ Dibee ${qtF(r.doDibee, 1)} L${bs ? ` + bổ sung ${qtF(bs, 1)} L` : ''} − đổ GPS ${qtF(r.doGps, 1)} L">${qtF(gap)}${bs ? '<div class="qt-sub">có bổ sung</div>' : ''}</td>
@@ -4741,7 +4745,7 @@ function qtTableHtml(rows, cfg, locked, can) {
             ${cfg.thuongApDung ? `<td class="num">${qtF(r.thuong)}</td>` : ''}
             <td>${ed ? `<select class="qt-in${pend(r.key, 'phanLoai')}" data-key="${qtEsc(r.key)}" data-f="phanLoai" onchange="qtEdit(this)"><option value=""></option>${pl.concat(r.phanLoai && pl.indexOf(r.phanLoai) < 0 ? [r.phanLoai] : []).map(p => `<option ${p === r.phanLoai ? 'selected' : ''}>${qtEsc(p)}</option>`).join('')}</select>` : qtEsc(r.phanLoai || '')}</td>
             <td>${inp(r, 'note', 200, ed)}</td>
-            <td>${inp(r, 'ghiChu', 160, ed)}${r.ghiChuTD ? `<div class="qt-auto" title="Ghi chú tự động theo lệnh Leader">${qtEsc(r.ghiChuTD)}</div>` : ''}</td>
+            <td>${inp(r, 'ghiChu', 160, ed)}</td>
         </tr>`;
     }).join('');
     const S = k => rows.reduce((s, r) => s + (qtNum(r[k]) || 0), 0);
@@ -4751,9 +4755,9 @@ function qtTableHtml(rows, cfg, locked, can) {
         <div class="chart-note" style="margin-bottom:0;">Tiêu thụ = tồn đầu + đổ GPS − tồn cuối − rút được loại. Lít vượt = tiêu thụ − Duyệt mức QT × km / 100 (chưa duyệt: tạm tính theo ĐM quyết toán, rồi ĐM lý thuyết). Âm tiền = lít vượt × ĐGBQ. ${ap ? '' : '<b>Duyệt mức QT</b> do Admin điền.'}</div></div>
         <div class="legend-inline"><label style="cursor:pointer;"><input type="checkbox" ${D ? 'checked' : ''} onchange="QT.detail=this.checked;qtRender()"> Hiện tồn đầu / đổ GPS / đổ Dibee / tồn cuối</label><span><span class="qt-sw qt-missing"></span>chưa duyệt</span><span><span class="qt-sw qt-warn"></span>QT ≠ duyệt</span><span><span class="qt-sw qt-dirtysw"></span>chưa lưu</span></div></div>
         <div class="table-scroll-box qt-table" style="max-height:620px;"><table>
-        <thead><tr><th class="qt-stick0">#</th><th class="qt-stick1">Biển số</th><th>Tài xế</th><th class="num">Tổng km</th>${D ? '<th class="num">Tồn đầu</th><th class="num">Đổ GPS</th><th class="num">Đổ Dibee</th>' : ''}<th class="num">Dibee − GPS</th><th class="num">Rút</th>${D ? '<th class="num">Tồn cuối</th>' : ''}<th class="num">Tiêu thụ</th><th class="num">ĐM thực tế</th><th class="num">ĐM lý thuyết</th><th class="num qt-col-qt">ĐM quyết toán</th><th class="num qt-col-duyet">Duyệt mức QT</th><th class="num">Lít vượt</th><th class="num">Âm tiền (đ)</th>${cfg.thuongApDung ? '<th class="num">Thưởng (đ)</th>' : ''}<th>Phân loại</th><th title="Vì sao áp mức quyết toán / duyệt này (ví dụ: hỗ trợ kẹt xe, xe mới sửa…)">Giải trình định mức</th><th title="Sự việc kỹ thuật của xe trong kỳ (mất tín hiệu GPS, bình dầu rỉ, sửa máy…)">Ghi chú sự cố xe</th></tr></thead>
+        <thead><tr><th class="qt-stick0">#</th><th class="qt-stick1">Biển số</th><th>Tài xế</th><th title="Ngày đầu – ngày cuối có lệnh Leader của tài xế trên xe. Chữ cam: xe đổi tài xế / có ngày không chạy (rê chuột để xem)">Ngày chạy<br><span class="txt-muted" style="font-weight:500">(lệnh Leader)</span></th><th class="num">Tổng km</th>${D ? '<th class="num">Tồn đầu</th><th class="num">Đổ GPS</th><th class="num">Đổ Dibee</th>' : ''}<th class="num">Dibee − GPS</th><th class="num">Rút</th>${D ? '<th class="num">Tồn cuối</th>' : ''}<th class="num">Tiêu thụ</th><th class="num">ĐM thực tế</th><th class="num">ĐM lý thuyết</th><th class="num qt-col-qt">ĐM quyết toán</th><th class="num qt-col-duyet">Duyệt mức QT</th><th class="num">Lít vượt</th><th class="num">Âm tiền (đ)</th>${cfg.thuongApDung ? '<th class="num">Thưởng (đ)</th>' : ''}<th>Phân loại</th><th title="Vì sao áp mức quyết toán / duyệt này (ví dụ: hỗ trợ kẹt xe, xe mới sửa…)">Giải trình định mức</th><th title="Sự việc kỹ thuật của xe trong kỳ (mất tín hiệu GPS, bình dầu rỉ, sửa máy…)">Ghi chú sự cố xe</th></tr></thead>
         <tbody>${body}</tbody>
-        <tfoot><tr class="cont-row"><td class="qt-stick0"></td><td class="qt-stick1">Tổng</td><td>${rows.length} dòng</td><td class="num">${qtF(km)}</td>${D ? `<td class="num">${qtF(S('dau'))}</td><td class="num">${qtF(S('doGps'))}</td><td class="num">${qtF(S('doDibee'))}</td>` : ''}<td class="num">${qtF(S('doDibee') + S('doBoSung') - S('doGps'))}</td><td class="num">${qtF(S('rut'))}</td>${D ? `<td class="num">${qtF(S('ton'))}</td>` : ''}<td class="num">${qtF(S('tieuThu'))}</td><td class="num">${qtF(km ? S('tieuThu') / km * 100 : 0)}</td><td></td><td></td><td></td><td class="num">${qtF(S('litVuot'))}</td><td class="num">${qtF(S('tien'))}</td>${cfg.thuongApDung ? `<td class="num">${qtF(S('thuong'))}</td>` : ''}<td colspan="3"></td></tr></tfoot>
+        <tfoot><tr class="cont-row"><td class="qt-stick0"></td><td class="qt-stick1">Tổng</td><td>${rows.length} dòng</td><td></td><td class="num">${qtF(km)}</td>${D ? `<td class="num">${qtF(S('dau'))}</td><td class="num">${qtF(S('doGps'))}</td><td class="num">${qtF(S('doDibee'))}</td>` : ''}<td class="num">${qtF(S('doDibee') + S('doBoSung') - S('doGps'))}</td><td class="num">${qtF(S('rut'))}</td>${D ? `<td class="num">${qtF(S('ton'))}</td>` : ''}<td class="num">${qtF(S('tieuThu'))}</td><td class="num">${qtF(km ? S('tieuThu') / km * 100 : 0)}</td><td></td><td></td><td></td><td class="num">${qtF(S('litVuot'))}</td><td class="num">${qtF(S('tien'))}</td>${cfg.thuongApDung ? `<td class="num">${qtF(S('thuong'))}</td>` : ''}<td colspan="3"></td></tr></tfoot>
         </table></div></div>`;
 }
 

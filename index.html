@@ -4977,7 +4977,7 @@ function qtSlipHtml(d, onlyKey, opt) {
         const fillTot = fills.reduce((s, f) => s + f.lit, 0), fillN = fills.reduce((s, f) => s + f.n, 0);
         const ruts = (rutBy[r.key] || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
         const LT_ = () => `<b class="c-lt">${n1(dmLT)}</b>`, QT__ = () => `<b class="c-qt">${base === null ? '–' : n0(base)}</b>`;
-        const part = (d.rows || []).filter(x => x.plate === r.plate).length > 1;   // xe tách dòng (đổi tài xế / xe không chạy)
+        const part = !!r.xeNghi || (d.rows || []).filter(x => x.plate === r.plate).length > 1;   // xe đổi tài xế / có ngày xe không chạy
         const notes = [];
         if (r.xeKhac) notes.push(`Trong kỳ còn chạy xe ${qtEsc(r.xeKhac)} – xe đó quyết toán riêng.`);
         if (r.note) notes.push(qtEsc(r.note));
@@ -5009,7 +5009,7 @@ function qtSlipHtml(d, onlyKey, opt) {
   <header><div><div class="co">ALC CORPORATION</div><div class="sub">Đội vận tải ATT</div></div><div class="so">Số: ${so}</div></header>
   <h1>PHIẾU QUYẾT TOÁN DẦU</h1>
   <div class="ky">Kỳ lương <b>${qtEsc(d.ky)}</b> &nbsp;(từ ${qtDmy(per.from)} đến ${qtDmy(per.to)})</div>
-  ${part ? `<div class="part">Phiếu này quyết toán <b>từ ${qtDmy(r.from)} đến ${qtDmy(r.to)}</b>${r.leaderTu ? ` &nbsp;·&nbsp; chạy xe theo lệnh Leader ${qtDmy(r.leaderTu).slice(0, 5)} – ${qtDmy(r.leaderDen).slice(0, 5)}` : ''}</div>` : ''}
+  ${part ? `<div class="part">Phiếu này quyết toán <b>từ ${qtDmy(r.from)} đến ${qtDmy(r.to)}</b>${r.leaderTu ? ` &nbsp;·&nbsp; chạy xe theo lệnh Leader ${qtDmy(r.leaderTu).slice(0, 5)} – ${qtDmy(r.leaderDen).slice(0, 5)}` : ''}${r.xeNghi ? `<br><span style="font-size:10pt">Xe không chạy ${qtEsc(r.xeNghi)} – không tính</span>` : ''}</div>` : ''}
   <div class="who"><div>Tài xế: <b>${qtEsc(r.driver)}</b></div><div>Xe: <b>${qtEsc(r.plate)}</b> <span class="muted">(${qtEsc(r.dongXe)})</span></div></div>
   <div class="tiles">
     <div class="tile"><div class="l">Đơn giá bình quân</div><div class="v">${n0(dg)}<small> đ/lít</small></div><div class="s">Giá dầu bình quân tháng ${qtEsc(d.ky)}</div></div>

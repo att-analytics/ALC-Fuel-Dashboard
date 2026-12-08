@@ -4720,7 +4720,7 @@ function qtTableHtml(rows, cfg, locked, can) {
         const over = qtNum(r.dmTT) !== null && qtNum(r.dmLT) !== null && r.dmTT > r.dmLT;
         const drvNote = r.driverLeader && r.driver !== r.driverLeader ? ` title="Theo Leader: ${qtEsc(r.driverLeader)}"` : '';
         return `<tr>
-            <td class="txt-muted qt-stick0">${r.stt}<div><a href="#" class="qt-slip-link" title="Phiếu quyết toán của tài xế này" onclick="qtPrintSlips('${qtEsc(r.key).replace(/'/g, "\\'")}');return false;">Phiếu</a></div></td>
+            <td class="txt-muted qt-stick0">${r.stt}</td>
             <td class="plate qt-stick1">${qtEsc(r.plate)}<div class="qt-sub">${qtEsc(r.dongXe)}${Number(r.segs) > 1 || r.from !== QT.data.period.from || r.to !== QT.data.period.to ? ` · ${qtDmy(r.from).slice(0, 5)}→${qtDmy(r.to).slice(0, 5)}` : ''}</div></td>
             <td${drvNote}>${inp(r, 'driver', 135, ed)}</td>
             <td class="num">${qtF(r.km)}</td>

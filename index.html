@@ -4966,7 +4966,7 @@ function qtSlipHtml(d, onlyKey) {
         const ln = (label, val, opt) => { const k = ++no; opt = opt || {}; return { k, html: `<tr class="${opt.cls || ''}"><td class="no">(${k})</td><td>${label}${opt.f ? `<div class="m">${opt.f}</div>` : ''}</td><td>${val}</td></tr>` }; };
         const L = {};
         L.dau = ln('Dầu tồn đầu kỳ', `${n0(dau)} lít`);
-        L.do = ln('Dầu đổ vào trong kỳ', `${n0(doL)} lít`);
+        L.do = ln('Dầu đổ vào trong kỳ (GPS)', `${n0(doL)} lít`);
         L.ton = ln('Dầu tồn cuối kỳ', `${n0(ton)} lít`);
         if (rutL) L.rut = ln('Dầu rút ra (không tính cho tài xế)', `${n0(rutL)} lít`);
         L.used = ln('Dầu đã dùng', `<b>${n0(used)} lít</b>`, { cls: 'sum', f: `(${L.dau.k}) + (${L.do.k}) − (${L.ton.k})${L.rut ? ` − (${L.rut.k})` : ''}` });

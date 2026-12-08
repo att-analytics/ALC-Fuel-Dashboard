@@ -499,6 +499,9 @@ details.card[open] > summary::before { content: "▾ "; }
 .qt-dlg-list .r { text-align: right; } .qt-dlg-list td.neg { color: #b91c1c; font-weight: 700; }
 .qt-dlg-f { display: flex; gap: 10px; align-items: center; padding: 12px 18px; } .qt-dlg-n { flex: 1; font-size: 13px; color: #334155; }
 
+.qt-idle { color: #9a3412; font-style: italic; }
+.qt-auto { margin-top: 3px; font-size: 11px; line-height: 1.35; color: #9a3412; background: #fff7ed; border-left: 3px solid #fb923c; padding: 2px 6px; max-width: 260px; white-space: normal; }
+
     </style>
 </head>
 <body>
@@ -4722,7 +4725,7 @@ function qtTableHtml(rows, cfg, locked, can) {
         return `<tr>
             <td class="txt-muted qt-stick0">${r.stt}</td>
             <td class="plate qt-stick1">${qtEsc(r.plate)}<div class="qt-sub">${qtEsc(r.dongXe)}${Number(r.segs) > 1 || r.from !== QT.data.period.from || r.to !== QT.data.period.to ? ` · ${qtDmy(r.from).slice(0, 5)}→${qtDmy(r.to).slice(0, 5)}` : ''}</div></td>
-            <td${drvNote}>${inp(r, 'driver', 135, ed)}</td>
+            <td${drvNote}>${inp(r, 'driver', 135, ed)}${!r.driver ? '<div class="qt-sub qt-idle">Xe không chạy (không có lệnh Leader)</div>' : r.leaderTu ? `<div class="qt-sub">Lệnh Leader ${qtDmy(r.leaderTu).slice(0, 5)}→${qtDmy(r.leaderDen).slice(0, 5)}</div>` : ''}</td>
             <td class="num">${qtF(r.km)}</td>
             ${D ? `<td class="num">${qtF(r.dau)}</td><td class="num">${qtF(r.doGps)}</td><td class="num">${qtF(r.doDibee)}${bs ? `<div class="qt-sub">+${qtF(bs)} bổ sung</div>` : ''}</td>` : ''}
             <td class="num ${gapBad ? 'qt-bad' : 'txt-muted'}" title="Đổ Dibee ${qtF(r.doDibee, 1)} L${bs ? ` + bổ sung ${qtF(bs, 1)} L` : ''} − đổ GPS ${qtF(r.doGps, 1)} L">${qtF(gap)}${bs ? '<div class="qt-sub">có bổ sung</div>' : ''}</td>
@@ -4738,7 +4741,7 @@ function qtTableHtml(rows, cfg, locked, can) {
             ${cfg.thuongApDung ? `<td class="num">${qtF(r.thuong)}</td>` : ''}
             <td>${ed ? `<select class="qt-in${pend(r.key, 'phanLoai')}" data-key="${qtEsc(r.key)}" data-f="phanLoai" onchange="qtEdit(this)"><option value=""></option>${pl.concat(r.phanLoai && pl.indexOf(r.phanLoai) < 0 ? [r.phanLoai] : []).map(p => `<option ${p === r.phanLoai ? 'selected' : ''}>${qtEsc(p)}</option>`).join('')}</select>` : qtEsc(r.phanLoai || '')}</td>
             <td>${inp(r, 'note', 200, ed)}</td>
-            <td>${inp(r, 'ghiChu', 160, ed)}</td>
+            <td>${inp(r, 'ghiChu', 160, ed)}${r.ghiChuTD ? `<div class="qt-auto" title="Ghi chú tự động theo lệnh Leader">${qtEsc(r.ghiChuTD)}</div>` : ''}</td>
         </tr>`;
     }).join('');
     const S = k => rows.reduce((s, r) => s + (qtNum(r[k]) || 0), 0);
@@ -4949,7 +4952,7 @@ function qtSlipHtml(d, onlyKey, opt) {
     const info = d.info, per = d.period;
     const dg = Math.round(qtNum(info.dgbq) || 0);
     const locked = info.status === 'Đã chốt';
-    const rows = (d.rows || []).slice().sort((a, b) => a.stt - b.stt).filter(r => !keySet || keySet.has(r.key)).map(r => qtDerive(Object.assign({}, r), dg, { thuongApDung: false }));
+    const rows = (d.rows || []).slice().sort((a, b) => a.stt - b.stt).filter(r => r.driver && (!keySet || keySet.has(r.key))).map(r => qtDerive(Object.assign({}, r), dg, { thuongApDung: false }));
     const n0 = v => qtF(Math.round(qtNum(v) || 0), 0);
     // Các lần đổ dầu: lấy theo GPS (số liệu ngày QT_GPS: [nhóm, Ngày, Biển số, Số lần đổ, Số lần rút, Đầu ngày, Số lít đổ, …]) – khớp dòng (2)
     const iso = s => { const m = String(s || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? `${m[3]}-${m[2].padStart(2, '0')}-${m[1].padStart(2, '0')}` : String(s || '').slice(0, 10); };
@@ -4974,7 +4977,9 @@ function qtSlipHtml(d, onlyKey, opt) {
         const fillTot = fills.reduce((s, f) => s + f.lit, 0), fillN = fills.reduce((s, f) => s + f.n, 0);
         const ruts = (rutBy[r.key] || []).slice().sort((a, b) => String(a.date).localeCompare(String(b.date)));
         const LT_ = () => `<b class="c-lt">${n1(dmLT)}</b>`, QT__ = () => `<b class="c-qt">${base === null ? '–' : n0(base)}</b>`;
+        const part = (d.rows || []).filter(x => x.plate === r.plate).length > 1;   // xe tách dòng (đổi tài xế / xe không chạy)
         const notes = [];
+        if (r.xeKhac) notes.push(`Trong kỳ còn chạy xe ${qtEsc(r.xeKhac)} – xe đó quyết toán riêng.`);
         if (r.note) notes.push(qtEsc(r.note));
         if (r.ghiChu) notes.push(qtEsc(r.ghiChu));
         if (du === null) notes.push('Định mức quyết toán chưa được duyệt – số liệu có thể thay đổi.');
@@ -5004,6 +5009,7 @@ function qtSlipHtml(d, onlyKey, opt) {
   <header><div><div class="co">ALC CORPORATION</div><div class="sub">Đội vận tải ATT</div></div><div class="so">Số: ${so}</div></header>
   <h1>PHIẾU QUYẾT TOÁN DẦU</h1>
   <div class="ky">Kỳ lương <b>${qtEsc(d.ky)}</b> &nbsp;(từ ${qtDmy(per.from)} đến ${qtDmy(per.to)})</div>
+  ${part ? `<div class="part">Phiếu này quyết toán <b>từ ${qtDmy(r.from)} đến ${qtDmy(r.to)}</b>${r.leaderTu ? ` &nbsp;·&nbsp; chạy xe theo lệnh Leader ${qtDmy(r.leaderTu).slice(0, 5)} – ${qtDmy(r.leaderDen).slice(0, 5)}` : ''}</div>` : ''}
   <div class="who"><div>Tài xế: <b>${qtEsc(r.driver)}</b></div><div>Xe: <b>${qtEsc(r.plate)}</b> <span class="muted">(${qtEsc(r.dongXe)})</span></div></div>
   <div class="tiles">
     <div class="tile"><div class="l">Đơn giá bình quân</div><div class="v">${n0(dg)}<small> đ/lít</small></div><div class="s">Giá dầu bình quân tháng ${qtEsc(d.ky)}</div></div>
@@ -5039,6 +5045,7 @@ header { display: flex; justify-content: space-between; align-items: flex-end; b
 .co { font-weight: 800; font-size: 14pt; } .sub { color: #475569; font-size: 10pt; } .so { font-size: 10pt; color: #334155; }
 h1 { text-align: center; font-size: 19pt; margin: 10px 0 0; letter-spacing: 1px; }
 .ky { text-align: center; font-size: 11.5pt; color: #334155; }
+.part { text-align: center; margin-top: 4px; font-size: 11pt; color: #9a3412; background: #fff7ed; border: 1px solid #fdba74; border-radius: 6px; padding: 3px 8px; }
 .who { display: flex; justify-content: space-between; gap: 12px; margin: 10px 0 8px; padding: 8px 14px; background: #f1f5f9; border-radius: 8px; font-size: 12.5pt; }
 .who b { font-size: 14.5pt; } .muted { color: #64748b; font-weight: 400; font-size: 10.5pt; }
 .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
@@ -5072,7 +5079,7 @@ ${opt.pdf ? 'body { background: #fff; } .bar { display: none; } .page { margin: 
 // ---------- Phiếu tài xế: chọn 1 / nhiều tài xế → In phiếu hoặc Tải file (PDF; nhiều tài xế đóng gói ZIP) ----------
 function qtSlipRows() {
     const d = QT.data || {}, dg = Math.round(qtNum(d.info && d.info.dgbq) || 0);
-    return (d.rows || []).slice().sort((a, b) => a.stt - b.stt).map(r => ({ key: r.key, stt: r.stt, driver: r.driver || '', plate: r.plate || '', tien: qtDerive(Object.assign({}, r), dg, { thuongApDung: false }).tien || 0 }));
+    return (d.rows || []).filter(r => r.driver).sort((a, b) => a.stt - b.stt).map(r => ({ key: r.key, stt: r.stt, driver: r.driver || '', plate: r.plate || '', tien: qtDerive(Object.assign({}, r), dg, { thuongApDung: false }).tien || 0 }));
 }
 function qtPrintSlips(onlyKey) {
     const rows = qtSlipRows();
@@ -5451,7 +5458,7 @@ function qtBuildWorkbook(d) {
     rows.forEach(row => {
         const sr = sumRowOf[row.plate], whole = perPlate[row.plate] === 1 && Number(row.segs) === 1 && sr;
         const ref = (col, v) => whole ? { f: XL + col + sr, v: qtNum(v) } : qtNum(v);
-        X.set(T, r, 0, row.stt, st.txtC); X.set(T, r, 1, row.plate, st.txt); X.set(T, r, 2, row.dongXe, st.txt); X.set(T, r, 3, row.driver, st.txt);
+        X.set(T, r, 0, row.stt, st.txtC); X.set(T, r, 1, row.plate, st.txt); X.set(T, r, 2, row.dongXe, st.txt); X.set(T, r, 3, row.driver || '(Xe không chạy)', st.txt);
         X.set(T, r, 4, ref('K', row.km), st.int); X.set(T, r, 5, qtNum(row.kmH), st.int);
         X.set(T, r, 6, ref('F', row.dau), st.int); X.set(T, r, 7, ref('G', row.doGps), st.int); X.set(T, r, 8, qtNum(row.doDibee), st.int);
         X.set(T, r, 9, { f: `I${r}+Y${r}-H${r}`, v: (qtNum(row.doDibee) || 0) + (qtNum(row.doBoSung) || 0) - (qtNum(row.doGps) || 0) }, st.int);
@@ -5460,7 +5467,7 @@ function qtBuildWorkbook(d) {
         X.set(T, r, 13, { f: `IF(E${r}>0,M${r}/E${r}*100,0)`, v: qtNum(row.dmTT) }, st.int);
         X.set(T, r, 14, qtNum(row.dmLT), st.int); X.set(T, r, 15, qtNum(row.dmQT), st.intG); X.set(T, r, 16, qtNum(row.duyet), st.intY);
         X.set(T, r, 17, { f: `N${r}-O${r}`, v: (qtNum(row.dmTT) || 0) - (qtNum(row.dmLT) || 0) }, st.int);
-        X.set(T, r, 18, row.note || '', st.txtW); X.set(T, r, 19, row.ghiChu || '', st.txtW); X.set(T, r, 20, row.phanLoai || '', st.txtW);
+        X.set(T, r, 18, row.note || '', st.txtW); X.set(T, r, 19, [row.ghiChu, row.ghiChuTD].filter(Boolean).join('. '), st.txtW); X.set(T, r, 20, row.phanLoai || '', st.txtW);
         X.set(T, r, 21, qtNum(row.rutLoai) || 0, st.int);
         X.set(T, r, 22, { f: `IF(E${r}>0,MAX(0,ROUND(M${r},0)-ROUND(IF(Q${r}<>"",Q${r},IF(P${r}<>"",P${r},O${r}))*E${r}/100,0)),0)`, v: qtNum(row.litVuot) }, st.int);
         X.set(T, r, 23, { f: `W${r}*ROUND($X$3,0)`, v: qtNum(row.tien) }, st.moneyR);

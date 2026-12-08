@@ -483,6 +483,22 @@ details.card[open] > summary::before { content: "▾ "; }
 .qt-do-table tr.qt-done td { background: #F6FEF9; }
 .qt-slip-link { font-size: 10.5px; color: var(--brand); text-decoration: none; } .qt-slip-link:hover { text-decoration: underline; }
 
+/* Hộp chọn phiếu tài xế */
+.qt-dlg-back { position: fixed; inset: 0; background: rgba(15, 23, 42, .45); z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 16px; }
+.qt-dlg { background: #fff; border-radius: 12px; width: min(620px, 100%); max-height: 90vh; display: flex; flex-direction: column; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+.qt-dlg-h { display: flex; justify-content: space-between; align-items: center; padding: 14px 18px; border-bottom: 1px solid #e2e8f0; font-size: 15px; }
+.qt-dlg-x { border: 0; background: none; font-size: 22px; line-height: 1; cursor: pointer; color: #64748b; }
+.qt-dlg-tools { display: flex; gap: 10px; padding: 12px 18px 4px; align-items: center; }
+.qt-dlg-tools input[type=search] { flex: 1; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+.qt-dlg-paper { font-size: 13px; font-weight: 600; color: #334155; white-space: nowrap; } .qt-dlg-paper select { margin-left: 6px; padding: 5px 8px; border: 1px solid #cbd5e1; border-radius: 6px; font: inherit; }
+.qt-dlg-quick { padding: 4px 18px 8px; font-size: 12.5px; } .qt-dlg-quick a { color: #0284c7; text-decoration: none; } .qt-dlg-quick a:hover { text-decoration: underline; }
+.qt-dlg-list { overflow: auto; flex: 1; min-height: 160px; border-top: 1px solid #e2e8f0; border-bottom: 1px solid #e2e8f0; }
+.qt-dlg-list table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.qt-dlg-list th { position: sticky; top: 0; background: #f8fafc; text-align: left; padding: 7px 10px; font-size: 12px; color: #475569; border-bottom: 1px solid #e2e8f0; }
+.qt-dlg-list td { padding: 6px 10px; border-bottom: 1px solid #f1f5f9; cursor: pointer; } .qt-dlg-list tr:hover td { background: #f8fafc; }
+.qt-dlg-list .r { text-align: right; } .qt-dlg-list td.neg { color: #b91c1c; font-weight: 700; }
+.qt-dlg-f { display: flex; gap: 10px; align-items: center; padding: 12px 18px; } .qt-dlg-n { flex: 1; font-size: 13px; color: #334155; }
+
     </style>
 </head>
 <body>
@@ -4658,7 +4674,7 @@ function qtRender(loading) {
             ${exists && !locked && can.edit ? `<button class="alc-btn-primary" ${dis || (!nPend ? 'disabled' : '')} onclick="qtSave()">Lưu thay đổi${nPend ? ` (${nPend})` : ''}</button>` : ''}
             ${exists && !locked && can.lock ? `<button class="tool-btn" ${dis} onclick="qtLock()">Chốt kỳ</button>` : ''}
             ${exists && locked && can.unlock ? `<button class="tool-btn" ${dis} onclick="qtUnlock()">Mở khoá</button>` : ''}
-            ${exists ? `<button class="tool-btn" ${dis} onclick="qtPrintSlips()" title="In / lưu PDF phiếu quyết toán dầu cho từng tài xế (mỗi tài xế 1 trang A4)">Phiếu tài xế</button>` : ''}
+            ${exists ? `<button class="tool-btn" ${dis} onclick="qtPrintSlips()" title="Chọn tài xế để in phiếu hoặc tải file PDF (nhiều tài xế đóng gói ZIP)">Phiếu tài xế</button>` : ''}
             ${exists ? `<button class="tool-btn" ${dis} onclick="qtExport()">Xuất Excel</button>` : ''}
         </div>
     </div>
@@ -4924,13 +4940,16 @@ function qtSoChu(n) {
     return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
-function qtSlipHtml(d, onlyKey) {
+function qtSlipHtml(d, onlyKey, opt) {
+    opt = opt || {};
+    const keySet = onlyKey ? new Set([].concat(onlyKey)) : null;
+    const paper = opt.paper === 'A5' ? 'A5' : 'A4';
     // Phiếu cho tài xế (chủ ATT 08/12/2026): số nguyên, tô đậm số quan trọng, không ký tá, dùng "âm tiền" thay "trừ tiền".
     // Bố cục: 3 ô trên cùng (ĐGBQ · Tiêu hao thực tế · Số tiền âm/dương) → 1. Dầu đã dùng → 2. Cách tính → 3. Các lần đổ dầu → 4. Rút dầu → Ghi chú.
     const info = d.info, per = d.period;
     const dg = Math.round(qtNum(info.dgbq) || 0);
     const locked = info.status === 'Đã chốt';
-    const rows = (d.rows || []).slice().sort((a, b) => a.stt - b.stt).filter(r => !onlyKey || r.key === onlyKey).map(r => qtDerive(Object.assign({}, r), dg, { thuongApDung: false }));
+    const rows = (d.rows || []).slice().sort((a, b) => a.stt - b.stt).filter(r => !keySet || keySet.has(r.key)).map(r => qtDerive(Object.assign({}, r), dg, { thuongApDung: false }));
     const n0 = v => qtF(Math.round(qtNum(v) || 0), 0);
     const gdBy = {};
     (d.dibeeGd || []).forEach(t => { if (!t[7]) (gdBy[t[0]] = gdBy[t[0]] || []).push(t); });
@@ -5009,9 +5028,9 @@ function qtSlipHtml(d, onlyKey) {
   <div class="foot">Có thắc mắc về phiếu này, liên hệ Kế toán đội.${locked ? '' : ' <b>Bản nháp – số liệu chưa chốt.</b>'}</div>
 </section>`;
     }).join('');
-    const title = onlyKey && rows[0] ? `Phieu quyet toan dau ${d.ky.replace('/', '-')} ${rows[0].plate} ${rows[0].driver}` : `Phieu quyet toan dau doi 1 ${d.ky.replace('/', '-')}`;
+    const title = rows.length === 1 ? `Phieu quyet toan dau ${d.ky.replace('/', '-')} ${rows[0].plate} ${rows[0].driver}` : `Phieu quyet toan dau doi 1 ${d.ky.replace('/', '-')}`;
     return `<!DOCTYPE html><html lang="vi"><head><meta charset="utf-8"><title>${qtEsc(title)}</title><style>
-@page { size: A4; margin: 9mm 11mm; }
+@page { size: ${paper}; margin: ${paper === 'A5' ? '6mm 8mm' : '9mm 11mm'}; }
 * { box-sizing: border-box; }
 body { font-family: "Segoe UI", Arial, sans-serif; font-size: 11pt; color: #111; margin: 0; background: #e5e7eb; }
 .bar { position: sticky; top: 0; background: #0f172a; color: #fff; padding: 10px 16px; display: flex; gap: 12px; align-items: center; font-size: 13px; z-index: 5; }
@@ -5047,19 +5066,144 @@ table { border-collapse: collapse; width: 100%; }
 .fills td { font-size: 10.5pt; } .fills th:nth-child(1) { width: 6%; } .fills th:nth-child(2) { width: 16%; } .fills:not(.ruts) th:nth-child(3) { width: 9%; } .fills:not(.ruts) th:nth-child(5) { width: 12%; } .ruts th:nth-child(3) { width: 11%; } .ruts th:nth-child(4) { width: 30%; } .fills .r { text-align: right; } .fills td.ok { color: #15803d; font-weight: 700; } .fills td.warn { color: #c2410c; font-weight: 700; }
 .notes { margin: 0; padding-left: 20px; font-size: 10.5pt; }
 .foot { margin-top: 14px; font-size: 10pt; color: #475569; border-top: 1px dashed #cbd5e1; padding-top: 6px; }
-@media print { body { background: #fff; } .bar { display: none; } .page { margin: 0; width: auto; min-height: 0; padding: 0; } .page:last-child { page-break-after: auto; break-after: auto; } }
-</style></head><body><div class="bar"><span>${rows.length} phiếu · kỳ ${qtEsc(d.ky)}${locked ? '' : ' · <b>BẢN NHÁP</b> (chưa chốt kỳ)'}</span><button onclick="window.print()">In / Lưu PDF</button></div>${pages || '<p style="padding:20px">Không có dòng nào.</p>'}</body></html>`;
+@media print { body { background: #fff; } .bar { display: none; } .page { margin: 0; width: auto; min-height: 0; padding: 0;${paper === 'A5' ? ' zoom: 0.7;' : ''} } .page:last-child { page-break-after: auto; break-after: auto; } }
+${opt.pdf ? 'body { background: #fff; } .bar { display: none; } .page { margin: 0; height: 297mm; min-height: 0; }' : ''}
+</style></head><body><div class="bar"><span>${rows.length} phiếu · khổ ${paper} · kỳ ${qtEsc(d.ky)}${locked ? '' : ' · <b>BẢN NHÁP</b> (chưa chốt kỳ)'}</span><button onclick="window.print()">In / Lưu PDF</button></div>${pages || '<p style="padding:20px">Không có dòng nào.</p>'}</body></html>`;
 }
 
-async function qtPrintSlips(onlyKey) {
-    if (qtDirtyCount() && !confirm('Còn thay đổi chưa lưu – phiếu chỉ có số đã lưu. Tiếp tục?')) return;
-    const w = window.open('', '_blank');
-    if (!w) { alert('Trình duyệt chặn cửa sổ mới. Cho phép cửa sổ bật lên (pop-up) cho trang này rồi bấm lại.'); return; }
-    w.document.write('<p style="font-family:sans-serif;padding:24px">Đang tạo phiếu quyết toán dầu…</p>');
+// ---------- Phiếu tài xế: chọn 1 / nhiều tài xế → In phiếu hoặc Tải file (PDF; nhiều tài xế đóng gói ZIP) ----------
+function qtSlipRows() {
+    const d = QT.data || {}, dg = Math.round(qtNum(d.info && d.info.dgbq) || 0);
+    return (d.rows || []).slice().sort((a, b) => a.stt - b.stt).map(r => ({ key: r.key, stt: r.stt, driver: r.driver || '', plate: r.plate || '', tien: qtDerive(Object.assign({}, r), dg, { thuongApDung: false }).tien || 0 }));
+}
+function qtPrintSlips(onlyKey) {
+    const rows = qtSlipRows();
+    QT.slip = { sel: new Set(onlyKey ? [onlyKey] : rows.map(r => r.key)), paper: (QT.slip && QT.slip.paper) || 'A4', q: '', busy: false, prog: '' };
+    qtSlipDlgRender();
+}
+function qtSlipClose() { const el = document.getElementById('qtSlipDlg'); if (el) el.remove(); if (QT.slip) QT.slip.busy = false; }
+function qtSlipDlgRender() {
+    const S = QT.slip, rows = qtSlipRows(), q = S.q.trim().toLowerCase();
+    let el = document.getElementById('qtSlipDlg');
+    if (!el) { el = document.createElement('div'); el.id = 'qtSlipDlg'; el.className = 'qt-dlg-back'; el.onclick = e => { if (e.target === el && !S.busy) qtSlipClose(); }; document.body.appendChild(el); }
+    const n = S.sel.size, vis = rows.filter(r => !q || (r.driver + ' ' + r.plate).toLowerCase().includes(q));
+    const allVis = vis.length && vis.every(r => S.sel.has(r.key));
+    const dis = S.busy ? 'disabled' : '';
+    const listScroll = el.querySelector('.qt-dlg-list') ? el.querySelector('.qt-dlg-list').scrollTop : 0;
+    el.innerHTML = `<div class="qt-dlg" role="dialog" aria-label="Phiếu quyết toán dầu tài xế">
+      <div class="qt-dlg-h"><b>Phiếu quyết toán dầu · kỳ ${qtEsc(QT.ky)}</b><button class="qt-dlg-x" ${dis} onclick="qtSlipClose()" title="Đóng">×</button></div>
+      <div class="qt-dlg-tools">
+        <input type="search" placeholder="Tìm tài xế / biển số…" value="${qtEsc(S.q)}" oninput="QT.slip.q=this.value;qtSlipDlgRender();const i=document.querySelector('#qtSlipDlg input[type=search]');i.focus();i.setSelectionRange(i.value.length,i.value.length);" ${dis}>
+        <label class="qt-dlg-paper">Khổ giấy <select onchange="QT.slip.paper=this.value" ${dis}><option value="A4" ${S.paper === 'A4' ? 'selected' : ''}>A4</option><option value="A5" ${S.paper === 'A5' ? 'selected' : ''}>A5</option></select></label>
+      </div>
+      <div class="qt-dlg-quick">
+        <a href="#" onclick="qtSlipPick('all');return false;">Chọn tất cả</a> · <a href="#" onclick="qtSlipPick('none');return false;">Bỏ chọn</a> · <a href="#" onclick="qtSlipPick('am');return false;">Chỉ xe có âm tiền</a>
+      </div>
+      <div class="qt-dlg-list"><table><thead><tr><th><input type="checkbox" ${allVis ? 'checked' : ''} ${dis} onchange="qtSlipPick(this.checked?'vis':'unvis')"></th><th>#</th><th>Tài xế</th><th>Xe</th><th class="r">Âm tiền (đ)</th></tr></thead><tbody>
+        ${vis.map(r => `<tr onclick="if(event.target.tagName!=='INPUT')qtSlipToggle('${qtEsc(r.key).replace(/'/g, "\\'")}')"><td><input type="checkbox" ${S.sel.has(r.key) ? 'checked' : ''} ${dis} onchange="qtSlipToggle('${qtEsc(r.key).replace(/'/g, "\\'")}')"></td><td>${r.stt}</td><td>${qtEsc(r.driver)}</td><td>${qtEsc(r.plate)}</td><td class="r ${r.tien > 0 ? 'neg' : ''}">${r.tien > 0 ? '−' + qtF(r.tien, 0) : '0'}</td></tr>`).join('') || '<tr><td colspan="5" class="txt-muted">Không có tài xế phù hợp.</td></tr>'}
+      </tbody></table></div>
+      <div class="qt-dlg-f">
+        <span class="qt-dlg-n">${S.prog ? qtEsc(S.prog) : `Đã chọn <b>${n}</b>/${rows.length} tài xế`}</span>
+        <button class="tool-btn" ${dis || (!n ? 'disabled' : '')} onclick="qtSlipPrint()">In phiếu${n ? ` (${n})` : ''}</button>
+        <button class="alc-btn-primary" ${dis || (!n ? 'disabled' : '')} onclick="qtSlipDownload()" title="${n > 1 ? 'Mỗi tài xế 1 file PDF, đóng gói ZIP' : 'File PDF'}">Tải file${n > 1 ? ` ZIP (${n})` : n ? ' PDF' : ''}</button>
+      </div></div>`;
+    const ls = el.querySelector('.qt-dlg-list'); if (ls) ls.scrollTop = listScroll;
+}
+function qtSlipToggle(k) { const S = QT.slip; if (S.busy) return; S.sel.has(k) ? S.sel.delete(k) : S.sel.add(k); qtSlipDlgRender(); }
+function qtSlipPick(m) {
+    const S = QT.slip; if (S.busy) return;
+    const rows = qtSlipRows(), q = S.q.trim().toLowerCase(), vis = rows.filter(r => !q || (r.driver + ' ' + r.plate).toLowerCase().includes(q));
+    if (m === 'all') S.sel = new Set(rows.map(r => r.key));
+    else if (m === 'none') S.sel = new Set();
+    else if (m === 'am') S.sel = new Set(rows.filter(r => r.tien > 0).map(r => r.key));
+    else if (m === 'vis') vis.forEach(r => S.sel.add(r.key));
+    else if (m === 'unvis') vis.forEach(r => S.sel.delete(r.key));
+    qtSlipDlgRender();
+}
+async function qtSlipData() {
     let res;
     try { res = await callApi('qt_export', { ky: QT.ky }); } catch (e) { res = { ok: false, message: e.message }; }
-    if (!res || !res.ok || !res.exists) { w.document.body.innerHTML = `<p style="font-family:sans-serif;padding:24px;color:#b91c1c">${qtEsc((res && res.message) || 'Không tải được dữ liệu.')}</p>`; return; }
-    w.document.open(); w.document.write(qtSlipHtml(res, onlyKey)); w.document.close();
+    if (!res || !res.ok || !res.exists) throw new Error((res && res.message) || 'Không tải được dữ liệu.');
+    return res;
+}
+async function qtSlipPrint() {
+    const S = QT.slip;
+    if (qtDirtyCount() && !confirm('Còn thay đổi chưa lưu – phiếu chỉ có số đã lưu. Tiếp tục?')) return;
+    const w = window.open('', '_blank');   // mở cửa sổ ngay trong lúc bấm để không bị chặn pop-up
+    if (!w) { alert('Trình duyệt chặn cửa sổ mới. Cho phép cửa sổ bật lên (pop-up) cho trang này rồi bấm lại.'); return; }
+    w.document.write('<p style="font-family:sans-serif;padding:24px">Đang tạo phiếu quyết toán dầu…</p>');
+    try {
+        const res = await qtSlipData();
+        w.document.open(); w.document.write(qtSlipHtml(res, [...S.sel], { paper: S.paper })); w.document.close();
+        setTimeout(() => { try { w.focus(); w.print(); } catch (e) { } }, 600);
+    } catch (e) { w.document.body.innerHTML = `<p style="font-family:sans-serif;padding:24px;color:#b91c1c">${qtEsc(e.message)}</p>`; }
+}
+/** Vẽ 1 phiếu (HTML) thành ảnh JPEG không cần thư viện: HTML → SVG foreignObject → canvas. */
+function qtSlipJpeg(styleText, sectionEl, scale) {
+    const W = 794, H = 1123;   // 210 × 297 mm ở 96 dpi
+    const xs = new XMLSerializer();
+    const body = `<div xmlns="http://www.w3.org/1999/xhtml" style="width:${W}px;height:${H}px;background:#fff;font-family:'Segoe UI',Arial,sans-serif;font-size:11pt;color:#111;"><style>${styleText.replace(/[<>&]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;' }[c]))}</style>${xs.serializeToString(sectionEl)}</div>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W * scale}" height="${H * scale}" viewBox="0 0 ${W} ${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${body}</foreignObject></svg>`;
+    return new Promise((ok, no) => {
+        const img = new Image();
+        img.onload = () => {
+            const c = document.createElement('canvas'); c.width = W * scale; c.height = H * scale;
+            const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+            c.toBlob(b => b ? b.arrayBuffer().then(buf => ok({ data: new Uint8Array(buf), w: c.width, h: c.height })) : no(new Error('Không tạo được ảnh phiếu.')), 'image/jpeg', 0.9);
+        };
+        img.onerror = () => no(new Error('Không vẽ được phiếu.'));
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+}
+/** File PDF 1 trang chứa 1 ảnh JPEG phủ kín khổ giấy (A4 / A5). */
+function qtPdfFromJpeg(jpg, paper) {
+    const [pw, ph] = paper === 'A5' ? [419.53, 595.28] : [595.28, 841.89];
+    const enc = new TextEncoder(), parts = [], offs = [];
+    let len = 0;
+    const push = x => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+    const obj = (n, head, stream) => { offs[n] = len; push(`${n} 0 obj\n${head}\n`); if (stream) { push('stream\n'); push(stream); push('\nendstream\n'); } push('endobj\n'); };
+    const content = enc.encode(`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q`);
+    push('%PDF-1.4\n%\xE2\xE3\xCF\xD3\n');
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+    obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+    obj(4, `<< /Type /XObject /Subtype /Image /Width ${jpg.w} /Height ${jpg.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.data.length} >>`, jpg.data);
+    obj(5, `<< /Length ${content.length} >>`, content);
+    const xref = len;
+    push(`xref\n0 6\n0000000000 65535 f \n${[1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join('')}trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    const out = new Uint8Array(len); let p = 0; parts.forEach(b => { out.set(b, p); p += b.length; });
+    return out;
+}
+/** Tên file: "Tên tài xế - Biển số" (bỏ ký tự Windows không cho phép). */
+function qtSlipFileName(r) { return `${r.driver} - ${r.plate}`.replace(/[\\/:*?"<>|]+/g, ' ').replace(/\s+/g, ' ').trim(); }
+async function qtSlipDownload() {
+    const S = QT.slip;
+    if (qtDirtyCount() && !confirm('Còn thay đổi chưa lưu – phiếu chỉ có số đã lưu. Tiếp tục?')) return;
+    S.busy = true; S.prog = 'Đang tải dữ liệu…'; qtSlipDlgRender();
+    try {
+        const res = await qtSlipData();
+        const rows = (res.rows || []).filter(r => S.sel.has(r.key)).sort((a, b) => a.stt - b.stt);
+        if (!rows.length) throw new Error('Không có tài xế nào được chọn.');
+        const doc = new DOMParser().parseFromString(qtSlipHtml(res, rows.map(r => r.key), { pdf: true }), 'text/html');
+        const styleText = [...doc.querySelectorAll('style')].map(x => x.textContent).join('\n').replace(/@page\s*{[^}]*}/g, '');
+        const secs = doc.querySelectorAll('section.page');
+        const files = [], used = {};
+        for (let i = 0; i < rows.length; i++) {
+            S.prog = `Đang tạo phiếu ${i + 1}/${rows.length}…`; qtSlipDlgRender();
+            const jpg = await qtSlipJpeg(styleText, secs[i], 2);
+            let nm = qtSlipFileName(rows[i]); used[nm] = (used[nm] || 0) + 1; if (used[nm] > 1) nm += ` (${used[nm]})`;
+            files.push({ name: nm + '.pdf', data: qtPdfFromJpeg(jpg, S.paper) });
+        }
+        const [m, y] = QT.ky.split('/'), draft = res.info.status === 'Đã chốt' ? '' : ' (NHAP)';
+        let blob, name;
+        if (files.length === 1) { blob = new Blob([files[0].data], { type: 'application/pdf' }); name = files[0].name.replace(/\.pdf$/, `${draft} T${m}-${y}.pdf`); }
+        else { blob = new Blob([qtZip(files)], { type: 'application/zip' }); name = `Phieu quyet toan dau T${m}-${y}${draft}.zip`; }
+        const url = URL.createObjectURL(blob), a = document.createElement('a');
+        a.href = url; a.download = name; document.body.appendChild(a); a.click();
+        setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 2000);
+        S.prog = `Đã tải ${name}`;
+    } catch (e) { S.prog = 'Lỗi: ' + e.message; }
+    finally { S.busy = false; if (document.getElementById('qtSlipDlg')) qtSlipDlgRender(); }
 }
 
 async function qtExport() {

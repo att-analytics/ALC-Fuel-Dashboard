@@ -4625,7 +4625,7 @@ const qtCfg = () => {
 
 /** Cùng công thức với ktDerive_ trong KeToan.gs (xem trước khi lưu). */
 function qtDerive(row, dgbq, cfg) {
-    const km = qtNum(row.km) || 0;
+    const km = (qtNum(row.km) || 0) + (qtNum(row.kmBoSung) || 0);   // 09/12/2026: + km bổ sung (kế toán điền khi xe mất GPS)
     const tieuThu = (qtNum(row.tieuThuGoc) || 0) - (qtNum(row.rutLoai) || 0);
     row.tieuThu = qtR(tieuThu);
     row.dmTT = km > 0 ? qtR(tieuThu / km * 100) : null;
@@ -4786,6 +4786,7 @@ function qtTableHtml(rows, cfg, locked, can) {
             <td${drvNote}>${inp(r, 'driver', 135, ed)}</td>
             <td class="qt-run${r.ghiChuTD ? ' qt-run-x' : ''}"${r.ghiChuTD ? ` title="${qtEsc(r.ghiChuTD)}"` : ''}>${r.leaderTu ? `${qtDmy(r.leaderTu).slice(0, 5)} – ${qtDmy(r.leaderDen).slice(0, 5)}` : '–'}</td>
             <td class="num">${qtF(r.km)}</td>
+            <td class="num qt-col-kmbs">${inp(r, 'kmBoSung', 58, ed, 'num')}</td>
             ${D ? `<td class="num">${qtF(r.dau)}</td><td class="num">${qtF(r.doGps)}</td><td class="num">${qtF(r.doDibee)}${bs ? `<div class="qt-sub">+${qtF(bs)} bổ sung</div>` : ''}</td>` : ''}
             <td class="num ${gapBad ? 'qt-bad' : 'txt-muted'}" title="Đổ Dibee ${qtF(r.doDibee, 1)} L${bs ? ` + bổ sung ${qtF(bs, 1)} L` : ''} − đổ GPS ${qtF(r.doGps, 1)} L">${qtF(gap)}${bs ? '<div class="qt-sub">có bổ sung</div>' : ''}</td>
             <td class="num ${qtNum(r.rut) > 0 ? 'qt-rut' : ''}">${qtF(r.rut)}${qtNum(r.rutLoai) ? `<div class="qt-sub">loại ${qtF(r.rutLoai)}</div>` : ''}</td>
@@ -4810,9 +4811,9 @@ function qtTableHtml(rows, cfg, locked, can) {
         <div class="chart-note" style="margin-bottom:0;">Tiêu thụ = tồn đầu + đổ GPS − tồn cuối − rút được loại. Lít vượt = tiêu thụ − Duyệt mức QT × km / 100 (chưa duyệt: tạm tính theo ĐM quyết toán, rồi ĐM lý thuyết). Âm tiền = lít vượt × ĐGBQ. ${ap ? '' : '<b>Duyệt mức QT</b> do Admin điền.'}</div></div>
         <div class="legend-inline"><label style="cursor:pointer;"><input type="checkbox" ${D ? 'checked' : ''} onchange="QT.detail=this.checked;qtRender()"> Hiện tồn đầu / đổ GPS / đổ Dibee / tồn cuối</label><span><span class="qt-sw qt-missing"></span>chưa duyệt</span><span><span class="qt-sw qt-warn"></span>QT ≠ duyệt</span><span><span class="qt-sw qt-dirtysw"></span>chưa lưu</span></div></div>
         <div class="table-scroll-box qt-table" style="max-height:620px;"><table>
-        <thead><tr><th class="qt-stick0">#</th><th class="qt-stick1">Biển số</th><th>Tài xế</th><th title="Ngày đầu – ngày cuối có lệnh Leader của tài xế trên xe. Chữ cam: xe đổi tài xế / có ngày không chạy (rê chuột để xem)">Ngày chạy<br><span class="txt-muted" style="font-weight:500">(lệnh Leader)</span></th><th class="num">Tổng km</th>${D ? '<th class="num">Tồn đầu</th><th class="num">Đổ GPS</th><th class="num">Đổ Dibee</th>' : ''}<th class="num">Dibee − GPS</th><th class="num">Rút</th>${D ? '<th class="num">Tồn cuối</th>' : ''}<th class="num">Tiêu thụ</th><th class="num">ĐM thực tế</th><th class="num">ĐM lý thuyết</th><th class="num qt-col-qt">ĐM quyết toán</th><th class="num qt-col-duyet">Duyệt mức QT</th><th class="num">Lít vượt</th><th class="num">Âm tiền (đ)</th>${cfg.thuongApDung ? '<th class="num">Thưởng (đ)</th>' : ''}<th>Phân loại</th><th title="Vì sao áp mức quyết toán / duyệt này (ví dụ: hỗ trợ kẹt xe, xe mới sửa…)">Giải trình định mức</th><th title="Sự việc kỹ thuật của xe trong kỳ (mất tín hiệu GPS, bình dầu rỉ, sửa máy…)">Ghi chú sự cố xe</th></tr></thead>
+        <thead><tr><th class="qt-stick0">#</th><th class="qt-stick1">Biển số</th><th>Tài xế</th><th title="Ngày đầu – ngày cuối có lệnh Leader của tài xế trên xe. Chữ cam: xe đổi tài xế / có ngày không chạy (rê chuột để xem)">Ngày chạy<br><span class="txt-muted" style="font-weight:500">(lệnh Leader)</span></th><th class="num">Tổng km<br><span class="txt-muted" style="font-weight:500">(GPS)</span></th><th class="num qt-col-kmbs" title="Kế toán điền km bù khi xe mất GPS. ĐM thực tế và lít được dùng tính theo km GPS + km bổ sung.">Km bổ sung<br><span class="txt-muted" style="font-weight:500">(mất GPS)</span></th>${D ? '<th class="num">Tồn đầu</th><th class="num">Đổ GPS</th><th class="num">Đổ Dibee</th>' : ''}<th class="num">Dibee − GPS</th><th class="num">Rút</th>${D ? '<th class="num">Tồn cuối</th>' : ''}<th class="num">Tiêu thụ</th><th class="num">ĐM thực tế</th><th class="num">ĐM lý thuyết</th><th class="num qt-col-qt">ĐM quyết toán</th><th class="num qt-col-duyet">Duyệt mức QT</th><th class="num">Lít vượt</th><th class="num">Âm tiền (đ)</th>${cfg.thuongApDung ? '<th class="num">Thưởng (đ)</th>' : ''}<th>Phân loại</th><th title="Vì sao áp mức quyết toán / duyệt này (ví dụ: hỗ trợ kẹt xe, xe mới sửa…)">Giải trình định mức</th><th title="Sự việc kỹ thuật của xe trong kỳ (mất tín hiệu GPS, bình dầu rỉ, sửa máy…)">Ghi chú sự cố xe</th></tr></thead>
         <tbody>${body}</tbody>
-        <tfoot><tr class="cont-row"><td class="qt-stick0"></td><td class="qt-stick1">Tổng</td><td>${rows.length} dòng</td><td></td><td class="num">${qtF(km)}</td>${D ? `<td class="num">${qtF(S('dau'))}</td><td class="num">${qtF(S('doGps'))}</td><td class="num">${qtF(S('doDibee'))}</td>` : ''}<td class="num">${qtF(S('doDibee') + S('doBoSung') - S('doGps'))}</td><td class="num">${qtF(S('rut'))}</td>${D ? `<td class="num">${qtF(S('ton'))}</td>` : ''}<td class="num">${qtF(S('tieuThu'))}</td><td class="num">${qtF(km ? S('tieuThu') / km * 100 : 0, 1)}</td><td></td><td></td><td></td><td class="num">${qtF(S('litVuot'))}</td><td class="num">${qtF(S('tien'))}</td>${cfg.thuongApDung ? `<td class="num">${qtF(S('thuong'))}</td>` : ''}<td colspan="3"></td></tr></tfoot>
+        <tfoot><tr class="cont-row"><td class="qt-stick0"></td><td class="qt-stick1">Tổng</td><td>${rows.length} dòng</td><td></td><td class="num">${qtF(km)}</td><td class="num">${S('kmBoSung') ? qtF(S('kmBoSung')) : ''}</td>${D ? `<td class="num">${qtF(S('dau'))}</td><td class="num">${qtF(S('doGps'))}</td><td class="num">${qtF(S('doDibee'))}</td>` : ''}<td class="num">${qtF(S('doDibee') + S('doBoSung') - S('doGps'))}</td><td class="num">${qtF(S('rut'))}</td>${D ? `<td class="num">${qtF(S('ton'))}</td>` : ''}<td class="num">${qtF(S('tieuThu'))}</td><td class="num">${qtF(km ? S('tieuThu') / km * 100 : 0, 1)}</td><td></td><td></td><td></td><td class="num">${qtF(S('litVuot'))}</td><td class="num">${qtF(S('tien'))}</td>${cfg.thuongApDung ? `<td class="num">${qtF(S('thuong'))}</td>` : ''}<td colspan="3"></td></tr></tfoot>
         </table></div></div>`;
 }
 
@@ -4918,6 +4919,9 @@ function qtEdit(el) {
     let v = el.value.trim();
     if (f === 'dmQT' || f === 'duyet') {
         if (v !== '') { const n = qtNum(v); if (n === null || n <= 0 || n > 150) { alert('Định mức phải là số từ 1 đến 150 (L/100km).'); el.value = orig[f] == null ? '' : orig[f]; return; } v = Math.round(n); }
+    }
+    if (f === 'kmBoSung') {
+        if (v !== '') { const n = qtNum(v); if (n === null || n < 0 || n > 20000) { alert('Km bổ sung phải là số từ 0 đến 20.000.'); el.value = orig[f] == null ? '' : orig[f]; return; } v = n; }
     }
     if (String(orig[f] == null ? '' : orig[f]) === String(v)) delete QT.pending[key + '§' + f]; else QT.pending[key + '§' + f] = v;
     qtRenderKeep();
@@ -5081,7 +5085,7 @@ function qtSlipHtml(d, onlyKey, opt) {
     const rutBy = {};
     (d.rut || []).forEach(x => { const k = x.ky + '|' + x.plate + '|' + x.driver; (rutBy[k] = rutBy[k] || []).push(x); });
     const pages = rows.map(r => {
-        const kmRaw = qtNum(r.km) || 0, km = Math.round(kmRaw);
+        const kmGps = qtNum(r.km) || 0, kmBs = qtNum(r.kmBoSung) || 0, kmRaw = kmGps + kmBs, km = Math.round(kmRaw);
         const dmLT = qtNum(r.dmLT), du = qtNum(r.duyet), dmQT = qtNum(r.dmQT);
         const base = du !== null ? du : (dmQT !== null ? dmQT : dmLT);
         const used = Math.round(qtNum(r.tieuThu) || 0), allow = base !== null ? Math.round(base * kmRaw / 100) : null;
@@ -5112,7 +5116,11 @@ function qtSlipHtml(d, onlyKey, opt) {
         L.ton = ln('Dầu tồn cuối kỳ', `${n0(ton)} lít`);
         if (rutL) L.rut = ln('Dầu rút ra (không tính cho tài xế)', `${n0(rutL)} lít`);
         L.used = ln('Dầu đã dùng', `<b>${n0(used)} lít</b>`, { cls: 'sum', f: `(${L.dau.k}) + (${L.do.k}) − (${L.ton.k})${L.rut ? ` − (${L.rut.k})` : ''}` });
-        L.km = ln('Quãng đường xe chạy', `<b>${n0(km)} km</b>`);
+        if (kmBs > 0) {   // xe mất GPS: kế toán bổ sung km
+            L.kmGps = ln('Quãng đường theo GPS', `${n0(kmGps)} km`);
+            L.kmBs = ln('Km bổ sung (xe mất GPS)', `${n0(kmBs)} km`);
+            L.km = ln('Quãng đường xe chạy', `<b>${n0(km)} km</b>`, { cls: 'sum', f: `(${L.kmGps.k}) + (${L.kmBs.k})` });
+        } else L.km = ln('Quãng đường xe chạy', `<b>${n0(km)} km</b>`);
         L.tt = ln('Tiêu hao thực tế', `<b class="t-${ttCls}">${n1(dmTT)} lít/100 km</b>`, { cls: 'sum', f: `(${L.used.k}) ÷ (${L.km.k}) × 100` });
         const tb1 = Object.values(L).map(x => x.html).join('');
         const M = {};
@@ -5574,12 +5582,12 @@ function qtBuildWorkbook(d) {
 
     // ---------- 3. Thống kê ----------
     const cfg = { thuongApDung: String((d.config || {}).THUONG_AP_DUNG || '').toUpperCase() === 'TRUE' };
-    const T = X.addSheet('Thống kê', { selected: true, widths: { 0: 5, 1: 12, 2: 19, 3: 24, 4: 10, 5: 9, 6: 10, 7: 10, 8: 10, 9: 10, 10: 9, 11: 10, 12: 11, 13: 11, 14: 11, 15: 11, 16: 11, 17: 11, 18: 30, 19: 22, 20: 26, 21: 11, 22: 11, 23: 14, 24: 13, 25: 13 }, hiddenCols: [5], landscape: true, zoom: 90 });
+    const T = X.addSheet('Thống kê', { selected: true, widths: { 0: 5, 1: 12, 2: 19, 3: 24, 4: 10, 5: 9, 6: 10, 7: 10, 8: 10, 9: 10, 10: 9, 11: 10, 12: 11, 13: 11, 14: 11, 15: 11, 16: 11, 17: 11, 18: 30, 19: 22, 20: 26, 21: 11, 22: 11, 23: 14, 24: 13, 25: 13 }, hiddenCols: [], landscape: true, zoom: 90 });
     X.set(T, 1, 1, `Báo cáo tiêu hao nhiên liệu – Quyết toán dầu đội 1 kỳ ${ky}`, st.title); T.merges.push('B1:O1');
     X.set(T, 2, 1, locked ? `Đã chốt: ${info.lockedBy} lúc ${info.lockedAt}` : `BẢN NHÁP – chưa chốt (cập nhật ${info.updated} bởi ${info.updatedBy})`, locked ? st.subB : st.draft); T.merges.push('B2:O2');
     X.set(T, 3, 1, repTxt, st.sub); T.merges.push('B3:O3');
     X.set(T, 3, 22, 'ĐGBQ (đ/L):', st.subB); X.set(T, 3, 23, qtNum(info.dgbq), X.style({ b: true, fmt: '#,##0', fill: 'FFF2CC', border: B }));
-    const H = ['STT', 'Số xe', 'Loại xe', 'Tên tài xế', 'Tổng km', 'Km tuyến "H"', 'Số lít đầu tháng', 'Số lít đổ - Eup', 'Số lít đổ - Dibee', 'Chênh lệch\n(Dibee/Eup)', 'Số lít rút', 'Số lít tồn cuối tháng', 'Nhiên liệu tiêu thụ', 'Định mức thực tế (Lít/100Km)', 'Định mức lý thuyết (Lít/100Km)', 'Định mức quyết toán (Lít/100Km)', 'Duyệt mức QT', 'Chênh lệch\n(Thực tế/ Lý thuyết)', 'Giải trình định mức', 'Ghi chú sự cố xe', 'Phân loại', 'Số lít rút loại khỏi tiêu thụ', 'Lít vượt mức duyệt', 'Số tiền âm (đ)', 'Lít đổ bổ sung\n(ngoài hệ thống / phiếu)'];
+    const H = ['STT', 'Số xe', 'Loại xe', 'Tên tài xế', 'Tổng km\n(GPS)', 'Km bổ sung\n(mất GPS)', 'Số lít đầu tháng', 'Số lít đổ - Eup', 'Số lít đổ - Dibee', 'Chênh lệch\n(Dibee/Eup)', 'Số lít rút', 'Số lít tồn cuối tháng', 'Nhiên liệu tiêu thụ', 'Định mức thực tế (Lít/100Km)', 'Định mức lý thuyết (Lít/100Km)', 'Định mức quyết toán (Lít/100Km)', 'Duyệt mức QT', 'Chênh lệch\n(Thực tế/ Lý thuyết)', 'Giải trình định mức', 'Ghi chú sự cố xe', 'Phân loại', 'Số lít rút loại khỏi tiêu thụ', 'Lít vượt mức duyệt', 'Số tiền âm (đ)', 'Lít đổ bổ sung\n(ngoài hệ thống / phiếu)'];
     if (cfg.thuongApDung) H.push('Thưởng (đ)');
     H.forEach((h, c) => X.set(T, 4, c, h, c === 15 ? st.headG : c === 16 ? st.headY : st.head));
     T.heights[4] = 60; T.freeze = [4, 4];
@@ -5590,17 +5598,17 @@ function qtBuildWorkbook(d) {
         const sr = sumRowOf[row.plate], whole = perPlate[row.plate] === 1 && Number(row.segs) === 1 && sr;
         const ref = (col, v) => whole ? { f: XL + col + sr, v: qtNum(v) } : qtNum(v);
         X.set(T, r, 0, row.stt, st.txtC); X.set(T, r, 1, row.plate, st.txt); X.set(T, r, 2, row.dongXe, st.txt); X.set(T, r, 3, row.driver || '(Xe không chạy)', st.txt);
-        X.set(T, r, 4, ref('K', row.km), st.int); X.set(T, r, 5, qtNum(row.kmH), st.int);
+        X.set(T, r, 4, ref('K', row.km), st.int); X.set(T, r, 5, qtNum(row.kmBoSung), st.int);   // 09/12/2026: cột F = Km bổ sung (thay Km tuyến H đã ẩn)
         X.set(T, r, 6, ref('F', row.dau), st.int); X.set(T, r, 7, ref('G', row.doGps), st.int); X.set(T, r, 8, qtNum(row.doDibee), st.int);
         X.set(T, r, 9, { f: `I${r}+Y${r}-H${r}`, v: (qtNum(row.doDibee) || 0) + (qtNum(row.doBoSung) || 0) - (qtNum(row.doGps) || 0) }, st.int);
         X.set(T, r, 10, ref('H', row.rut), st.int); X.set(T, r, 11, ref('I', row.ton), st.int);
         X.set(T, r, 12, Number(row.segs) === 1 ? { f: `G${r}+H${r}-L${r}-V${r}`, v: qtNum(row.tieuThu) } : qtNum(row.tieuThu), st.int);
-        X.set(T, r, 13, { f: `IF(E${r}>0,M${r}/E${r}*100,0)`, v: qtNum(row.dmTT) }, st.dec1);
+        X.set(T, r, 13, { f: `IF(E${r}+F${r}>0,M${r}/(E${r}+F${r})*100,0)`, v: qtNum(row.dmTT) }, st.dec1);
         X.set(T, r, 14, qtNum(row.dmLT), st.dec1); X.set(T, r, 15, qtNum(row.dmQT), st.intG); X.set(T, r, 16, qtNum(row.duyet), st.intY);
         X.set(T, r, 17, { f: `N${r}-O${r}`, v: (qtNum(row.dmTT) || 0) - (qtNum(row.dmLT) || 0) }, st.dec1);
         X.set(T, r, 18, row.note || '', st.txtW); X.set(T, r, 19, row.ghiChu || '', st.txtW);   // 09/12/2026: không đưa ghi chú tự động (quyết toán từ…đến…) vào file X.set(T, r, 20, row.phanLoai || '', st.txtW);
         X.set(T, r, 21, qtNum(row.rutLoai) || 0, st.int);
-        X.set(T, r, 22, { f: `IF(E${r}>0,MAX(0,ROUND(M${r},0)-ROUND(IF(Q${r}<>"",Q${r},IF(P${r}<>"",P${r},O${r}))*E${r}/100,0)),0)`, v: qtNum(row.litVuot) }, st.int);
+        X.set(T, r, 22, { f: `IF(E${r}+F${r}>0,MAX(0,ROUND(M${r},0)-ROUND(IF(Q${r}<>"",Q${r},IF(P${r}<>"",P${r},O${r}))*(E${r}+F${r})/100,0)),0)`, v: qtNum(row.litVuot) }, st.int);
         X.set(T, r, 23, { f: `W${r}*ROUND($X$3,0)`, v: qtNum(row.tien) }, st.moneyR);
         X.set(T, r, 24, qtNum(row.doBoSung) || 0, st.int);
         if (cfg.thuongApDung) X.set(T, r, 25, qtNum(row.thuong), st.money);
@@ -5611,7 +5619,7 @@ function qtBuildWorkbook(d) {
     const sumCols = { E: st.totI, F: st.totI, G: st.totI, H: st.totI, I: st.totI, J: st.totI, K: st.totI, L: st.totI, M: st.totI, V: st.totI, W: st.totI, X: st.totI, Y: st.totI };
     if (cfg.thuongApDung) sumCols.Z = st.totI;
     for (let c = 4; c < H.length; c++) { const col = qtColName(c); X.set(T, tr, c, sumCols[col] ? { f: `SUM(${col}${a}:${col}${b})` } : '', sumCols[col] || st.totT); }
-    X.set(T, tr, 13, { f: `IF(E${tr}>0,M${tr}/E${tr}*100,0)` }, st.totD1);
+    X.set(T, tr, 13, { f: `IF(E${tr}+F${tr}>0,M${tr}/(E${tr}+F${tr})*100,0)` }, st.totD1);
     // Dòng BÁO CÁO: tổng theo báo cáo GPS (sheet XU LY DU LIEU) để đối chiếu như file mẫu
     const br = tr + 2;
     X.set(T, br, 0, 'BÁO CÁO', st.subB); T.merges.push(`A${br}:D${br}`);

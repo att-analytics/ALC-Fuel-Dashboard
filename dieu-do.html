@@ -121,6 +121,8 @@ button, input { font: inherit; color: inherit; }
 .tbl .t { white-space: nowrap; font-weight: 700; font-variant-numeric: tabular-nums; }
 .tbl .t.dx { color: var(--dx); } .tbl .t.yc { color: var(--yc); } .tbl .t.ht { color: var(--ht); }
 .tbl .nv { color: var(--ink-2); font-size: 12px; }
+.tag { display: inline-block; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 1px 6px; margin-right: 2px; white-space: nowrap; }
+.tag.lay { background: #efedff; color: #5b3fa0; } .tag.ha { background: #fdf0e3; color: #b45309; } .tag.sai { background: #fbebeb; color: #c00000; }
 .tbl mark { background: #FEF08A; color: inherit; border-radius: 2px; }
 @media (max-width: 900px) {
   .tbl thead, .tbl colgroup { display: none; }
@@ -376,6 +378,14 @@ function gonLoi(d) {
 // "03/12/2026 19:09" -> "03/12 19:09" (năm xem khi rê chuột)
 const ngan = v => v ? esc(String(v).slice(0, 5) + " " + String(v).slice(11)) : "";
 
+// 09/12: tô màu nhãn đầu câu lỗi Q1 (giống email)
+const NHAN = { "[Lấy cảng]": "lay", "[Hạ cảng]": "ha", "[Sai cảng]": "sai" };
+function nhan(text, q) {
+  const t = String(text || "");
+  for (const k in NHAN) if (t.startsWith(k)) return `<span class="tag ${NHAN[k]}">${k.slice(1, -1)}</span> ` + hl(t.slice(k.length).trim(), q);
+  return hl(t, q);
+}
+
 function renderBlocks() {
   const R = RESULT, q = $("q").value.trim().toLowerCase();
   const fields = d => [d.so_lenh, d.cont, d.xe, d.khach, d.nv, d.nv_ht, d.tai_xe, d.mooc, d.mo_ta, d.di, d.den].join(" ").toLowerCase();
@@ -391,7 +401,7 @@ function renderBlocks() {
       <td data-l="Mooc" class="xe${d.mooc ? "" : " e"}">${hl(d.mooc, q)}</td>
       <td data-l="Cont" class="${d.cont ? "" : "e"}"><span class="ct">${d.cont ? hl(d.cont, q) : '<span class="sub">–</span>'}</span></td>
       <td class="nd"><b>${hl(d.khach, q)}</b> · ${esc(d.loai)}<span class="sub">${hl(d.di, q)} → ${hl(d.den, q)}</span></td>
-      <td class="loi">${hl(d.loi || gonLoi(d), q)}</td>
+      <td class="loi">${nhan(d.loi || gonLoi(d), q)}</td>
       <td class="t dx" data-l="ĐX" title="${esc(d.dx)}">${ngan(d.dx)}</td>
       <td class="t yc" data-l="YC HT" title="${esc(d.yc)}">${ngan(d.yc)}</td>
       <td class="t ht${d.ht ? "" : " e"}" data-l="HT" title="${esc(d.ht)}">${ngan(d.ht)}</td>

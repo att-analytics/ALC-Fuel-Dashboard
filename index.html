@@ -4731,7 +4731,8 @@ function qtRender(loading) {
         </div>
         <div class="qt-tb-right">
             ${can.edit && !locked ? `<button class="tool-btn" ${dis} onclick="qtFlushThen(() => qtRun('qt_generate', null, ${exists ? "'Tính lại số liệu từ GPS / Dibee / Leader? ĐM quyết toán, duyệt, ghi chú và quyết định rút dầu đã nhập được giữ nguyên.'" : 'null'}))">${exists ? 'Tính lại từ dữ liệu' : 'Tạo bản nháp'}</button>` : ''}
-            ${exists && !locked && can.edit ? `<span id="qtSaveState" class="qt-save-state">${qtSaveStateText()}</span>` : ''}
+            ${exists && !locked && can.edit ? `<button class="alc-btn-primary" ${dis || (!nPend ? 'disabled' : '')} onclick="qtSaveRows()" title="Chỉ lưu bảng quyết toán; rút dầu và đối soát đổ dầu có nút lưu riêng">Lưu bảng xe${nPend ? ` (${nPend})` : ''}</button>` : ''}
+            ${exists && !locked && can.edit && QT.saveMsg ? `<span class="qt-save-state">${QT.saveMsg}</span>` : ''}
             ${exists && !locked && can.lock ? `<button class="tool-btn" ${dis} onclick="qtLock()">Chốt kỳ</button>` : ''}
             ${exists && locked && can.unlock ? `<button class="tool-btn" ${dis} onclick="qtUnlock()">Mở khoá</button>` : ''}
             ${exists ? `<button class="tool-btn" ${dis} onclick="qtPrintSlips()" title="Chọn tài xế để in phiếu hoặc tải file PDF (nhiều tài xế đóng gói ZIP)">Phiếu tài xế</button>` : ''}
@@ -4829,7 +4830,7 @@ function qtRutHtml(rut, locked, can) {
     }).join('');
     return `<div class="card"><div class="card-head"><div><div class="section-heading">Duyệt rút dầu (${rut.length} lần)</div>
         <div class="chart-note" style="margin-bottom:0;"><b>Tính vào tiêu thụ</b>: tài xế chịu lượng dầu rút (như cách tính cũ). <b>Loại khỏi tiêu thụ</b>: không tính cho tài xế (rút ra đổ lại, chuyển xe khác, sửa bình…) – bắt buộc ghi lý do. Chốt kỳ cần duyệt hết.</div></div>
-</div>
+        ${ed ? `<button class="alc-btn-primary" ${n && !QT.busy && !QT.saving ? '' : 'disabled'} onclick="qtSaveRut()" title="Chỉ lưu phần rút dầu">Lưu quyết định${n ? ` (${n})` : ''}</button>` : ''}</div>
         <div class="table-scroll-box" style="max-height:340px;"><table><thead><tr><th>Ngày</th><th>Biển số</th><th>Tài xế</th><th class="num">Lít rút</th><th>Quyết định</th><th>Lý do</th><th>Người duyệt</th></tr></thead><tbody>${rowsH}</tbody></table></div></div>`;
 }
 
@@ -4869,7 +4870,7 @@ function qtDoHtml(dos, rows, locked, can) {
     }).join('');
     return `<div class="card"><div class="card-head"><div><div class="section-heading">Giao dịch đổ dầu lệch Dibee – GPS (${list.length}${list.length ? `, đã ghi lý do ${coLyDo}` : ''})</div>
         <div class="chart-note" style="margin-bottom:0;">Liệt kê lần đổ <b>có GPS mà không có Dibee</b> (đổ ngoài hệ thống, ghi phiếu…), <b>có Dibee mà GPS không ghi nhận</b>, hoặc số lần / số lít hai bên lệch nhau. Giao dịch Dibee bị trừ lại (huỷ, tính lại giá) đã được loại. Kế toán ghi <b>lý do</b> vào ô bên phải – chưa rõ thì để trống. <b>Lít bổ sung</b> (không bắt buộc): lượng đổ ngoài hệ thống có chứng từ, được cộng vào lượng đổ của xe.</div></div>
-</div>
+        ${ed ? `<button class="alc-btn-primary" ${n && !QT.busy && !QT.saving ? '' : 'disabled'} onclick="qtSaveDo()" title="Chỉ lưu phần đối soát đổ dầu">Lưu lý do${n ? ` (${n})` : ''}</button>` : ''}</div>
         ${list.length ? `<div class="table-scroll-box qt-do-table" style="max-height:560px;"><table><thead><tr><th>Ngày</th><th>Xe · tài xế</th><th>Loại lệch</th><th class="num">GPS ghi nhận</th><th>Giao dịch Dibee</th><th class="num">Thiếu / dư</th><th class="qt-do-in">Lý do</th><th class="num qt-do-in">Lít bổ sung</th><th>Người cập nhật</th></tr></thead><tbody>${body}</tbody></table></div>` : '<div class="chart-note" style="margin:0;">Không có giao dịch lệch. Nếu kỳ vừa tạo theo bản cũ, bấm <b>Tính lại từ dữ liệu</b>.</div>'}</div>`;
 }
 
@@ -4882,11 +4883,10 @@ function qtDoEdit(el) {
     const same = String(cur.ghiChu || '') === String(orig.ghiChu || '') && String(cur.litBoSung == null ? '' : cur.litBoSung) === String(orig.litBoSung == null ? '' : orig.litBoSung);
     if (same) delete QT.doPending[id]; else QT.doPending[id] = cur;
     qtRenderKeep();
-    qtQueueSave();
 }
 
 function qtDoRemove(el) {
-    if (confirm('Xoá dòng thêm tay này?')) { QT.doRemove[el.dataset.id] = true; qtQueueSave(); }
+    if (confirm('Xoá dòng thêm tay này?')) QT.doRemove[el.dataset.id] = true;
     qtRenderKeep();
 }
 
@@ -4921,25 +4921,13 @@ function qtEdit(el) {
     }
     if (String(orig[f] == null ? '' : orig[f]) === String(v)) delete QT.pending[key + '§' + f]; else QT.pending[key + '§' + f] = v;
     qtRenderKeep();
-    qtQueueSave();
 }
 
-// ---------- Tự lưu (09/12/2026) ----------
-// Không còn nút "Lưu": mỗi ô sửa xong (rời ô / chọn) được lưu sau ~0,7 giây. Ba phần (bảng xe, rút dầu, đối soát đổ dầu)
-// lưu riêng; mỗi lần lưu chỉ xoá đúng các thay đổi đã gửi đi, thay đổi khác đang chờ vẫn giữ nguyên.
-QT.saveTimer = null; QT.saving = false; QT.saveAgain = false; QT.saveErr = '';
-function qtSaveStateText() {
-    const n = qtDirtyCount();
-    if (QT.saving) return '<span class="txt-muted">Đang lưu…</span>';
-    if (QT.saveErr) return `<span class="qt-bad">Chưa lưu được: ${qtEsc(QT.saveErr)}</span>`;
-    const wait = Object.keys(QT.rutPending).filter(id => qtRutBlocked(QT.rutPending[id])).length;
-    if (wait && wait === n) return `<span class="qt-bad">${wait} lần rút "Loại khỏi tiêu thụ" cần ghi lý do mới lưu được</span>`;
-    if (n) return '<span class="txt-muted">Chờ lưu…</span>';
-    return '<span class="qt-ok">✓ Đã lưu tự động</span>';
-}
-function qtSaveStatePaint() { const el = document.getElementById('qtSaveState'); if (el) el.innerHTML = qtSaveStateText(); }
+// ---------- Lưu từng phần (09/12/2026) ----------
+// Mỗi phần (bảng xe, rút dầu, đối soát đổ dầu) có nút Lưu riêng. Lưu phần nào chỉ gửi và xoá đánh dấu của phần đó;
+// trang nhận dữ liệu mới nhưng giữ nguyên các ô đang điền dở ở phần khác. Nhật ký chỉ ghi khi bấm Lưu.
+QT.saving = false; QT.saveMsg = '';
 const qtRutBlocked = c => c.quyetDinh === QT_RUT.EXCLUDE && !String(c.lyDo || '').trim();
-
 /** Vẽ lại nhưng giữ chỗ cuộn và ô đang gõ (kể cả chữ đang gõ dở). */
 function qtRenderKeep() {
     const sc = document.querySelector('.qt-table'), top = sc ? sc.scrollTop : 0, left = sc ? sc.scrollLeft : 0, wy = window.scrollY;
@@ -4954,59 +4942,67 @@ function qtRenderKeep() {
     }
 }
 
-function qtQueueSave() {
-    clearTimeout(QT.saveTimer);
-    QT.saveErr = '';
-    QT.saveTimer = setTimeout(qtAutoSave, 700);
-    qtSaveStatePaint();
-}
-
 async function qtSaveCall(action, extra) {
     let res;
     try { res = await callApi(action, Object.assign({ ky: QT.ky }, extra)); } catch (e) { res = { ok: false, message: e.message }; }
-    if (res && res.ok && res.rows !== undefined) QT.data = res;   // nhận dữ liệu mới nhưng KHÔNG xoá thay đổi đang chờ
-    if (!(res && res.ok)) QT.saveErr = (res && res.message) || 'Lỗi lưu.';
-    return !!(res && res.ok);
+    if (res && res.ok && res.rows !== undefined) QT.data = res;   // nhận dữ liệu mới nhưng KHÔNG xoá thay đổi đang chờ của phần khác
+    return res || { ok: false, message: 'Có lỗi xảy ra.' };
+}
+async function qtSavePart(fn) {
+    if (QT.saving || QT.busy) return;
+    QT.saving = true; QT.saveMsg = '<span class="txt-muted">Đang lưu…</span>'; qtRenderKeep();
+    let res;
+    try { res = await fn(); } finally { QT.saving = false; }
+    QT.saveMsg = res && res.ok ? '<span class="qt-ok">✓ Đã lưu</span>' : `<span class="qt-bad">${qtEsc((res && res.message) || 'Chưa lưu được.')}</span>`;
+    qtRenderKeep();
+    qtMsg(res, 'Đã lưu.');
+    return res;
+}
+/** Lưu bảng xe (định mức, duyệt, ghi chú, phân loại, tài xế). */
+async function qtSaveRows(silentReason) {
+    const sent = Object.assign({}, QT.pending);
+    const changes = Object.keys(sent).map(k => { const [key, field] = k.split('§'); return { key, field, value: sent[k] }; });
+    if (!changes.length) return { ok: true };
+    const needReason = !silentReason && changes.some(c => c.field === 'dmQT' || c.field === 'duyet');
+    const reason = needReason ? prompt('Lý do điều chỉnh định mức (ghi vào nhật ký, có thể để trống):', '') : '';
+    if (reason === null) return { ok: false, message: 'Đã huỷ lưu.' };
+    return qtSavePart(async () => {
+        const res = await qtSaveCall('qt_save', { changes, reason });
+        if (res.ok) Object.keys(sent).forEach(k => { if (QT.pending[k] === sent[k]) delete QT.pending[k]; });
+        return res;
+    });
+}
+/** Lưu quyết định rút dầu. */
+async function qtSaveRut() {
+    const sent = Object.assign({}, QT.rutPending);
+    const changes = Object.keys(sent).map(id => Object.assign({ id }, sent[id]));
+    if (!changes.length) return { ok: true };
+    const bad = changes.filter(qtRutBlocked);
+    if (bad.length) { alert(`${bad.length} lần rút chọn "Loại khỏi tiêu thụ" nhưng chưa ghi lý do.`); return { ok: false, message: 'Thiếu lý do loại rút dầu.' }; }
+    return qtSavePart(async () => {
+        const res = await qtSaveCall('qt_rut_save', { changes });
+        if (res.ok) Object.keys(sent).forEach(id => { if (QT.rutPending[id] === sent[id]) delete QT.rutPending[id]; });
+        return res;
+    });
+}
+/** Lưu lý do / lít bổ sung ở đối soát đổ dầu. */
+async function qtSaveDo() {
+    const sent = Object.assign({}, QT.doPending), rm = Object.keys(QT.doRemove);
+    const changes = Object.keys(sent).map(id => ({ id, ghiChu: sent[id].ghiChu, litBoSung: sent[id].litBoSung }));
+    if (!changes.length && !rm.length) return { ok: true };
+    return qtSavePart(async () => {
+        const res = await qtSaveCall('qt_do_save', { changes, add: [], remove: rm });
+        if (res.ok) { Object.keys(sent).forEach(id => { if (QT.doPending[id] === sent[id]) delete QT.doPending[id]; }); rm.forEach(id => delete QT.doRemove[id]); }
+        return res;
+    });
 }
 
-async function qtAutoSave() {
-    if (QT.saving) { QT.saveAgain = true; return; }
-    if (!qtDirtyCount()) { qtSaveStatePaint(); return; }
-    QT.saving = true; qtSaveStatePaint();
-    try {
-        // 1. Bảng xe
-        const sentRows = Object.assign({}, QT.pending);
-        const changes = Object.keys(sentRows).map(k => { const [key, field] = k.split('§'); return { key, field, value: sentRows[k] }; });
-        if (changes.length && await qtSaveCall('qt_save', { changes, reason: '' }))
-            Object.keys(sentRows).forEach(k => { if (QT.pending[k] === sentRows[k]) delete QT.pending[k]; });
-        // 2. Rút dầu (lần chọn "Loại khỏi tiêu thụ" chưa có lý do thì chờ)
-        const sentRut = {};
-        Object.keys(QT.rutPending).forEach(id => { if (!qtRutBlocked(QT.rutPending[id])) sentRut[id] = QT.rutPending[id]; });
-        const rc = Object.keys(sentRut).map(id => Object.assign({ id }, sentRut[id]));
-        if (rc.length && await qtSaveCall('qt_rut_save', { changes: rc }))
-            Object.keys(sentRut).forEach(id => { if (QT.rutPending[id] === sentRut[id]) delete QT.rutPending[id]; });
-        // 3. Đối soát đổ dầu
-        const sentDo = Object.assign({}, QT.doPending), sentRm = Object.keys(QT.doRemove);
-        const dc = Object.keys(sentDo).map(id => ({ id, ghiChu: sentDo[id].ghiChu, litBoSung: sentDo[id].litBoSung }));
-        if ((dc.length || sentRm.length) && await qtSaveCall('qt_do_save', { changes: dc, add: [], remove: sentRm })) {
-            Object.keys(sentDo).forEach(id => { if (QT.doPending[id] === sentDo[id]) delete QT.doPending[id]; });
-            sentRm.forEach(id => delete QT.doRemove[id]);
-        }
-    } finally {
-        QT.saving = false;
-        qtRenderKeep();
-        if (QT.saveAgain) { QT.saveAgain = false; qtAutoSave(); }
-    }
-}
-
-/** Lưu hết thay đổi đang chờ rồi mới làm việc khác (tính lại, chốt, xuất, in, đổi kỳ). */
+/** Trước khi tính lại / chốt / xuất / in / đổi kỳ: nếu còn ô chưa lưu thì hỏi lưu hết trước. */
 async function qtFlushThen(fn) {
-    clearTimeout(QT.saveTimer);
-    if (qtDirtyCount()) await qtAutoSave();
     while (QT.saving) await new Promise(r => setTimeout(r, 150));
     if (qtDirtyCount()) {
-        const wait = Object.keys(QT.rutPending).filter(id => qtRutBlocked(QT.rutPending[id])).length;
-        if (!confirm(wait ? `${wait} lần rút "Loại khỏi tiêu thụ" chưa có lý do nên chưa lưu. Tiếp tục (bỏ các thay đổi đó)?` : `Còn thay đổi chưa lưu được (${QT.saveErr || 'lỗi'}). Tiếp tục?`)) return;
+        if (!confirm(`Còn ${qtDirtyCount()} thay đổi chưa lưu. Lưu hết rồi tiếp tục?\n(Huỷ để quay lại.)`)) return;
+        for (const f of [qtSaveRows, qtSaveRut, qtSaveDo]) { const r = await f(); if (!r || !r.ok) return; }
     }
     return fn();
 }
@@ -5018,7 +5014,6 @@ function qtRutEdit(el) {
     cur[f] = el.value;
     if (cur.quyetDinh === orig.quyetDinh && String(cur.lyDo) === String(orig.lyDo || '')) delete QT.rutPending[id]; else QT.rutPending[id] = cur;
     qtRenderKeep();
-    qtQueueSave();
 }
 
 async function qtLock() {
@@ -5261,9 +5256,9 @@ async function qtSlipPrint() {
     const w = window.open('', '_blank');   // mở cửa sổ ngay trong lúc bấm để không bị chặn pop-up
     if (!w) { alert('Trình duyệt chặn cửa sổ mới. Cho phép cửa sổ bật lên (pop-up) cho trang này rồi bấm lại.'); return; }
     w.document.write('<p style="font-family:sans-serif;padding:24px">Đang tạo phiếu quyết toán dầu…</p>');
-    clearTimeout(QT.saveTimer);
-    if (qtDirtyCount()) await qtAutoSave();   // lưu thay đổi đang chờ trước khi lấy số in phiếu
-    while (QT.saving) await new Promise(r => setTimeout(r, 150));
+    let go = true;
+    await qtFlushThen(() => true).then(v => { go = v === true; });   // còn ô chưa lưu thì hỏi lưu trước khi lấy số in phiếu
+    if (!go) { w.close(); return; }
     try {
         const res = await qtSlipData();
         w.document.open(); w.document.write(qtSlipHtml(res, [...S.sel], { paper: S.paper })); w.document.close();

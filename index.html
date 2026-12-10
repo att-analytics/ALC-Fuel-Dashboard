@@ -507,6 +507,11 @@ details.card[open] > summary::before { content: "▾ "; }
 .qt-save-state { font-size: 12.5px; font-weight: 600; align-self: center; white-space: nowrap; }
 .qt-save-state .qt-ok { color: #15803d; }
 
+/* TẠM 10/12/2026: ô ĐGBQ điền tay (quyết toán dầu) */
+.qt-dgbq-tay { font-size: 12px; margin: 4px 0 2px; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.qt-dgbq-tay input { width: 110px; padding: 3px 6px; font-size: 13px; font-weight: 700; text-align: right; border: 1px solid #F59E0B; border-radius: 4px; background: #FFFBEB; }
+.qt-dgbq-tay .tool-btn { padding: 3px 10px; font-size: 12px; }
+
     </style>
 </head>
 <body>
@@ -4816,11 +4821,28 @@ async function qtRun(action, extra, confirmText) {
     return res;
 }
 
+/** ĐGBQ dùng để tính: ĐGBQ điền tay (TẠM 10/12/2026, tới khi chốt logic ĐGBQ) nếu có, không thì ĐGBQ tính từ Dibee. */
+function qtDg(info) {
+    const t = qtNum(info && info.dgbqTay);
+    return t !== null && t > 0 ? t : (qtNum(info && info.dgbq) || 0);
+}
+/** TẠM: lưu / bỏ ĐGBQ điền tay của kỳ. */
+async function qtSaveDgbq() {
+    const el = document.getElementById('qtDgbqTay');
+    if (!el) return;
+    const raw = el.value.trim(), v = raw === '' ? '' : qtNum(raw.replace(/[.\s]/g, '').replace(',', '.'));
+    if (v !== '' && (v === null || v < 1000 || v > 200000)) { alert('ĐGBQ điền tay phải từ 1.000 đến 200.000 đ/L (để trống = dùng ĐGBQ tính từ Dibee).'); return; }
+    const cur = qtNum(QT.data.info.dgbqTay);
+    if ((v === '' && !cur) || v === cur) return;
+    if (!confirm(v === '' ? `Bỏ ĐGBQ điền tay, tính lại âm tiền theo ĐGBQ Dibee ${qtF(QT.data.info.dgbq)} đ/L?` : `Áp ĐGBQ ${qtF(v)} đ/L để tính âm tiền cả kỳ ${QT.ky}?`)) return;
+    return qtSavePart(() => qtSaveCall('qt_dgbq_save', { dgbqTay: v }));
+}
+
 function qtClearPending() { QT.pending = {}; QT.rutPending = {}; QT.doPending = {}; QT.doAdd = []; QT.doRemove = {}; }
 
 // ---------- hiển thị ----------
 function qtRows() {
-    const d = QT.data, cfg = qtCfg(), dg = qtNum(d.info && d.info.dgbq) || 0;
+    const d = QT.data, cfg = qtCfg(), dg = qtDg(d.info);
     return (d.rows || []).map(r0 => {
         const r = Object.assign({}, r0);
         Object.keys(QT.pending).forEach(k => { const [key, f] = k.split('§'); if (key === r.key) r[f] = QT.pending[k]; });
@@ -4870,7 +4892,9 @@ function qtRender(loading) {
     const rutPend = (d.rut || []).filter(x => (QT.rutPending[x.id] ? QT.rutPending[x.id].quyetDinh : x.quyetDinh) === QT_RUT.PENDING).length;
     const totKm = tot('km');
     html += `<div class="kpi-grid cols-4">
-        <div class="kpi-card"><div class="kpi-title">Đơn giá bình quân (ĐGBQ)</div><div class="kpi-val">${qtF(info.dgbq)}<small>đ/L</small></div><div class="kpi-sub">${qtF(info.dibeeTien)} đ / ${qtF(info.dibeeLit)} L · ${qtF(info.dibeeGd)} giao dịch Dibee mọi xe${qtNum(info.dibeeTrung) ? ` · <b>${qtF(info.dibeeTrung)} giao dịch giống hệt</b> (kiểm tra nhập trùng)` : ''}${qtNum(info.dibeeHuy) ? ` · đã loại ${qtF(info.dibeeHuy)} giao dịch bị trừ lại` : ''}</div></div>
+        <div class="kpi-card ${qtNum(info.dgbqTay) ? 'st-warn' : ''}"><div class="kpi-title">Đơn giá bình quân (ĐGBQ)${qtNum(info.dgbqTay) ? ' – <b>đang dùng số điền tay</b>' : ''}</div><div class="kpi-val">${qtF(qtDg(info))}<small>đ/L</small></div>
+            <div class="qt-dgbq-tay">${can.edit && !locked ? `<label>ĐGBQ điền tay (tạm): <input id="qtDgbqTay" data-f="dgbqTay" type="text" inputmode="numeric" value="${qtNum(info.dgbqTay) ? qtF(info.dgbqTay) : ''}" placeholder="trống = tính từ Dibee" onkeydown="if(event.key==='Enter')qtSaveDgbq()"></label> <button class="tool-btn" ${QT.saving || QT.busy ? 'disabled' : ''} onclick="qtSaveDgbq()">Áp dụng</button>` : (qtNum(info.dgbqTay) ? `ĐGBQ điền tay (tạm): <b>${qtF(info.dgbqTay)}</b>` : '')}</div>
+            <div class="kpi-sub">${qtNum(info.dgbqTay) ? `ĐGBQ tính từ Dibee: <b>${qtF(info.dgbq)}</b> đ/L · ` : ''}${qtF(info.dibeeTien)} đ / ${qtF(info.dibeeLit)} L · ${qtF(info.dibeeGd)} giao dịch Dibee mọi xe${qtNum(info.dibeeTrung) ? ` · <b>${qtF(info.dibeeTrung)} giao dịch giống hệt</b> (kiểm tra nhập trùng)` : ''}${qtNum(info.dibeeHuy) ? ` · đã loại ${qtF(info.dibeeHuy)} giao dịch bị trừ lại` : ''}</div></div>
         <div class="kpi-card ${tot('tien') > 0 ? 'st-bad' : ''}"><div class="kpi-title">Tổng âm tiền dầu</div><div class="kpi-val">${qtF(tot('tien'))}<small>đ</small></div><div class="kpi-sub">${qtF(tot('litVuot'))} L vượt mức · ${rows.filter(r => r.tien > 0).length} dòng âm tiền${noDuyet ? ` · <b>${noDuyet} dòng tạm tính</b>` : ''}</div></div>
         <div class="kpi-card ${noDuyet ? 'st-warn' : 'st-good'}"><div class="kpi-title">Dòng chưa có Duyệt mức QT</div><div class="kpi-val">${noDuyet}<small>/ ${rows.length}</small></div><div class="kpi-sub">${info.soXe} xe · ĐM thực tế cả đội ${qtF(totKm ? tot('tieuThu') / totKm * 100 : 0)} L/100km</div></div>
         <div class="kpi-card ${rutPend ? 'st-warn' : 'st-good'}"><div class="kpi-title">Lần rút dầu chưa duyệt</div><div class="kpi-val">${rutPend}<small>/ ${(d.rut || []).length}</small></div><div class="kpi-sub">${qtF(tot('rut'))} L rút (GPS) · ${qtF(tot('rutLoai'))} L loại khỏi tiêu thụ</div></div>
@@ -5190,7 +5214,7 @@ function qtSlipHtml(d, onlyKey, opt) {
     // Phiếu cho tài xế (chủ ATT 08/12/2026): số nguyên, tô đậm số quan trọng, không ký tá, dùng "âm tiền" thay "trừ tiền".
     // Bố cục: 3 ô trên cùng (ĐGBQ · Tiêu hao thực tế · Số tiền âm/dương) → 1. Dầu đã dùng → 2. Cách tính → 3. Các lần đổ dầu → 4. Rút dầu → Ghi chú.
     const info = d.info, per = d.period;
-    const dg = Math.round(qtNum(info.dgbq) || 0);
+    const dg = Math.round(qtDg(info));
     const locked = info.status === 'Đã chốt';
     const rows = (d.rows || []).slice().sort((a, b) => a.stt - b.stt).filter(r => r.driver && (!keySet || keySet.has(r.key))).map(r => qtDerive(Object.assign({}, r), dg, { thuongApDung: false }));
     const n0 = v => qtF(Math.round(qtNum(v) || 0), 0);
@@ -5322,7 +5346,7 @@ ${opt.pdf ? 'body { background: #fff; } .bar { display: none; } .page { margin: 
 
 // ---------- Phiếu tài xế: chọn 1 / nhiều tài xế → In phiếu hoặc Tải file (PDF; nhiều tài xế đóng gói ZIP) ----------
 function qtSlipRows() {
-    const d = QT.data || {}, dg = Math.round(qtNum(d.info && d.info.dgbq) || 0);
+    const d = QT.data || {}, dg = Math.round(qtDg(d.info));
     return (d.rows || []).filter(r => r.driver).sort((a, b) => a.stt - b.stt).map(r => ({ key: r.key, stt: r.stt, driver: r.driver || '', plate: r.plate || '', tien: qtDerive(Object.assign({}, r), dg, { thuongApDung: false }).tien || 0 }));
 }
 function qtPrintSlips(onlyKey) {
@@ -5702,7 +5726,7 @@ function qtBuildWorkbook(d) {
     X.set(T, 1, 1, `Báo cáo tiêu hao nhiên liệu – Quyết toán dầu đội 1 kỳ ${ky}`, st.title); T.merges.push('B1:O1');
     X.set(T, 2, 1, locked ? `Đã chốt: ${info.lockedBy} lúc ${info.lockedAt}` : `BẢN NHÁP – chưa chốt (cập nhật ${info.updated} bởi ${info.updatedBy})`, locked ? st.subB : st.draft); T.merges.push('B2:O2');
     X.set(T, 3, 1, repTxt, st.sub); T.merges.push('B3:O3');
-    X.set(T, 3, 22, 'ĐGBQ (đ/L):', st.subB); X.set(T, 3, 23, qtNum(info.dgbq), X.style({ b: true, fmt: '#,##0', fill: 'FFF2CC', border: B }));
+    X.set(T, 3, 22, 'ĐGBQ (đ/L):', st.subB); X.set(T, 3, 23, qtDg(info), X.style({ b: true, fmt: '#,##0', fill: 'FFF2CC', border: B }));
     const H = ['STT', 'Số xe', 'Loại xe', 'Tên tài xế', 'Tổng km\n(GPS)', 'Km bổ sung\n(mất GPS)', 'Số lít đầu tháng', 'Số lít đổ - Eup', 'Số lít đổ - Dibee', 'Chênh lệch\n(Dibee/Eup)', 'Số lít rút', 'Số lít tồn cuối tháng', 'Nhiên liệu tiêu thụ', 'Định mức thực tế (Lít/100Km)', 'Định mức lý thuyết (Lít/100Km)', 'Định mức quyết toán (Lít/100Km)', 'Duyệt mức QT', 'Chênh lệch\n(Thực tế/ Lý thuyết)', 'Giải trình định mức', 'Ghi chú sự cố xe', 'Phân loại', 'Số lít rút loại khỏi tiêu thụ', 'Lít vượt mức duyệt', 'Số tiền âm (đ)', 'Lít đổ bổ sung\n(ngoài hệ thống / phiếu)'];
     if (cfg.thuongApDung) H.push('Thưởng (đ)');
     H.forEach((h, c) => X.set(T, 4, c, h, c === 15 ? st.headG : c === 16 ? st.headY : st.head));

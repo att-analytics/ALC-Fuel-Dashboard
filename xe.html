@@ -57,6 +57,16 @@ var q = new URLSearchParams(location.search), token = q.get('t') || '';
 try { if (token) localStorage.setItem('att_xe_t', token); else token = localStorage.getItem('att_xe_t') || ''; } catch (e) {}
 var $ = function (id) { return document.getElementById(id); };
 function esc(s) { var d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; }
+// Gọi Apps Script, gặp lỗi tạm (quá tải, mạng chập chờn) thì chờ ngẫu nhiên 2–6 giây rồi thử lại, tối đa 3 lần
+function goiApi(qs, lan) {
+  lan = lan || 0;
+  return fetch(API + '?t=' + encodeURIComponent(token) + qs, { cache: 'no-store' })
+    .then(function (r) { if (!r.ok) throw new Error('http ' + r.status); return r.json(); })
+    .catch(function (e) {
+      if (lan >= 3) throw e;
+      return new Promise(function (ok) { setTimeout(ok, 2000 + Math.random() * 4000); }).then(function () { return goiApi(qs, lan + 1); });
+    });
+}
 function gio() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 
 function ve(kq) {
@@ -105,8 +115,7 @@ function napPdfLib() {
   return pdfLib;
 }
 function layFile(id, i) {
-  return fetch(API + '?t=' + encodeURIComponent(token) + '&lenh=' + encodeURIComponent(id) + '&i=' + i, { cache: 'no-store' })
-    .then(function (r) { return r.json(); }).then(function (z) { if (!z.ok) throw new Error(z.message); return z; });
+  return goiApi('&lenh=' + encodeURIComponent(id) + '&i=' + i).then(function (z) { if (!z.ok) throw new Error(z.message); return z; });
 }
 function b64ToBytes(b64) { var s = atob(b64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
 function taiTatCa(b) {
@@ -146,8 +155,7 @@ function taiTatCa(b) {
 function tai() {
   if (!token) { ve({ ok: false, message: 'Link thiếu mã xe' }); return; }
   $('sub').innerHTML = '<span class="spin"></span> Đang tải…';
-  fetch(API + '?t=' + encodeURIComponent(token) + '&json=1', { cache: 'no-store' })
-    .then(function (r) { return r.json(); }).then(ve)
+  goiApi('&json=1').then(ve)
     .catch(function () { $('sub').textContent = 'Không tải được – kiểm tra mạng rồi bấm Tải lại'; });
 }
 $('rf').onclick = tai;

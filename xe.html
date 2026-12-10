@@ -34,9 +34,6 @@ a.f:active { background:#095a86; }
 .day:first-child { margin-top:4px; }
 .day::before, .day::after { content:''; flex:1; height:2px; background:var(--line-2,#CBD5E1); }
 .day span { white-space:nowrap; } .day small { font-weight:500; color:var(--muted); margin-left:6px; }
-.all { display:flex; justify-content:flex-end; margin-top:10px; }
-.all button { background:#fff; color:var(--brand-700); border:1px solid var(--brand-700); border-radius:8px; padding:7px 12px; font-size:13px; font-weight:600; }
-.all button:disabled { color:var(--muted); border-color:var(--line); }
 dd.trong { color:transparent; }
 .msg { text-align:center; color:var(--muted); padding:48px 16px; line-height:1.6; }
 .spin { display:inline-block; width:14px; height:14px; border:2px solid #CBD5E1; border-top-color:transparent; border-radius:50%; animation:r .8s linear infinite; vertical-align:-2px; }
@@ -87,7 +84,6 @@ function ve(kq) {
     return '<div class="card"><div class="head"><span class="tag">' + esc(l.loai) + '</span><span class="bk">' + esc(l.booking) +
       '</span><span class="ht">' + esc(l.hang_tau) + '</span></div><dl>' + rows + '</dl>' +
       '<div class="files">' + files + '</div>' +
-      ((l.files || []).length > 1 ? '<div class="all"><button type="button" data-id="' + esc(l.id) + '" data-n="' + l.files.length + '" data-bk="' + esc(l.booking) + '">⬇ Tải tất cả – gộp 1 PDF (' + l.files.length + ' file)</button></div>' : '') +
       '<div class="time">Gửi lúc ' + esc(l.gui_luc) + '</div></div>';
   }
   // Phân cách theo ngày kế hoạch (không có thì theo ngày gửi), ngày mới nhất ở trên
@@ -99,57 +95,6 @@ function ve(kq) {
     var p = k.split('-'), nhan = 'Ngày ' + p[2] + '/' + p[1] + (k === hn ? '<small>hôm nay</small>' : '');
     return '<div class="day"><span>' + nhan + ' · ' + nhom[k].length + ' lệnh</span></div>' + nhom[k].map(the).join('');
   }).join('');
-  Array.prototype.forEach.call(document.querySelectorAll('.all button'), function (b) { b.onclick = function () { taiTatCa(b); }; });
-}
-
-// "Tải tất cả": lấy lần lượt từng chứng từ rồi gộp thành 1 file PDF ngay trên điện thoại (không dùng .zip)
-var pdfLib = null;
-function napPdfLib() {
-  if (pdfLib) return pdfLib;
-  pdfLib = new Promise(function (ok, loi) {
-    var sc = document.createElement('script');
-    sc.src = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js';
-    sc.onload = function () { ok(window.PDFLib); }; sc.onerror = function () { pdfLib = null; loi(new Error('Không tải được bộ gộp PDF')); };
-    document.head.appendChild(sc);
-  });
-  return pdfLib;
-}
-function layFile(id, i) {
-  return goiApi('&lenh=' + encodeURIComponent(id) + '&i=' + i).then(function (z) { if (!z.ok) throw new Error(z.message); return z; });
-}
-function b64ToBytes(b64) { var s = atob(b64), u = new Uint8Array(s.length); for (var i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }
-function taiTatCa(b) {
-  var id = b.getAttribute('data-id'), n = Number(b.getAttribute('data-n')), ten = b.getAttribute('data-bk') + ' - tat ca chung tu.pdf';
-  var cu = b.textContent; b.disabled = true;
-  var xong = function (msg) { b.disabled = false; b.textContent = cu; if (msg) alert(msg); };
-  napPdfLib().then(function (P) {
-    return P.PDFDocument.create().then(function (out) {
-      var chuoi = Promise.resolve(), bo = [];
-      for (var i = 0; i < n; i++) (function (i) {
-        chuoi = chuoi.then(function () { b.textContent = 'Đang gộp ' + (i + 1) + '/' + n + '…'; return layFile(id, i); }).then(function (f) {
-          var bytes = b64ToBytes(f.b64), m = String(f.mime || '').toLowerCase(), t = f.ten.toLowerCase();
-          if (m.indexOf('pdf') >= 0 || /\.pdf$/.test(t)) {
-            return P.PDFDocument.load(bytes, { ignoreEncryption: true })
-              .then(function (src) { return out.copyPages(src, src.getPageIndices()); })
-              .then(function (pages) { pages.forEach(function (pg) { out.addPage(pg); }); });
-          }
-          if (/png/.test(m) || /\.png$/.test(t) || /jpe?g/.test(m) || /\.jpe?g$/.test(t)) {
-            return (/png/.test(m) || /\.png$/.test(t) ? out.embedPng(bytes) : out.embedJpg(bytes)).then(function (img) {
-              var W = 595, H = 842, k = Math.min((W - 40) / img.width, (H - 40) / img.height, 1);
-              out.addPage([W, H]).drawImage(img, { x: (W - img.width * k) / 2, y: (H - img.height * k) / 2, width: img.width * k, height: img.height * k });
-            });
-          }
-          bo.push(f.ten);
-        });
-      })(i);
-      return chuoi.then(function () { return out.save(); }).then(function (data) {
-        var url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
-        var a = document.createElement('a'); a.href = url; a.download = ten; document.body.appendChild(a); a.click(); a.remove();
-        setTimeout(function () { URL.revokeObjectURL(url); }, 60000);
-        xong(bo.length ? 'Đã gộp. Không gộp được: ' + bo.join(', ') + ' – mở riêng ở danh sách trên.' : '');
-      });
-    });
-  }).catch(function (e) { xong((e && e.message) || 'Không gộp được – kiểm tra mạng rồi thử lại'); });
 }
 
 function tai() {

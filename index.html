@@ -1741,7 +1741,8 @@ function hydrateDashboardPayload(payload) {
     populateCustomerDropdown();
     updateVehicleDropdownForCurrentTab();
     renderAll();
-    applyStartView();
+    if (!START_VIEW_DONE) applyStartView();
+    else routeReapplyFilters();   // nạp lại dữ liệu (bản mới từ máy chủ) không làm mất bộ lọc đang chọn
 }
 
 // ================= MỞ THẲNG MỘT TRANG / NHÚNG VÀO PORTAL =================
@@ -1764,6 +1765,7 @@ if (EMBED_MODE) {
 function applyStartView() {
     if (START_VIEW_DONE) return;
     START_VIEW_DONE = true;
+    if (routeRestore()) return;   // F5 / mở đường dẫn có #trang: mở lại đúng trang + bộ lọc
     const view = START_PARAMS.get('view');
     if (view !== 'exec' && !EMBED_MODE) return;
     const nav = [...document.querySelectorAll('.sub-nav-item')].find(x => (x.getAttribute('onclick') || '').includes("'exec_report'"));
@@ -1772,6 +1774,113 @@ function applyStartView() {
     if (mode === 'ky' || mode === 'week') EXEC_MODE = mode;
     document.querySelectorAll('#execModeSeg button').forEach(b => b.classList.toggle('on', b.dataset.m === EXEC_MODE));
     switchTab('exec_report', nav);
+}
+
+// ================= GHI TRANG ĐANG MỞ LÊN ĐỊA CHỈ (10/12/2026) =================
+// Địa chỉ dạng  …/#ketoan_qt?ky=11-2026   …/#reconcile?nam=2026&tu=10/2026&den=11/2026&xe=51C-614.52   …/#exec_report?mode=week
+// → F5 mở lại đúng trang đang xem (kèm kỳ, bộ lọc); nút Quay lại / Tiến tới của trình duyệt chuyển giữa các trang;
+//   gửi được đường dẫn cho người khác (vẫn phải đăng nhập, không đủ quyền thì về trang đầu theo vai trò).
+// Không áp dụng cho chế độ nhúng (?embed=1) và bản offline. ?view=exec cũ vẫn chạy khi địa chỉ không có #trang.
+const ROUTE_FILTERS = [['nam', 'selYear'], ['tu', 'selStart'], ['den', 'selEnd'], ['tuTuan', 'selWeekStart'], ['denTuan', 'selWeekEnd'],
+    ['khach', 'selCustomer'], ['doi', 'selTeam'], ['dong', 'selLine'], ['xe', 'selVehicle']];
+const ROUTE_REPORT_TABS = ['leader_year', 'leader_week', 'year_overview', 'week_overview', 'reconcile', 'norm'];
+const ROUTE_WATCH_IDS = new Set(ROUTE_FILTERS.map(f => f[1]).concat(['selExecPeriod', 'selExecTeam']));
+let ROUTE_APPLYING = false, ROUTE_READY = false;
+const routeOn = () => !EMBED_MODE && !OFFLINE_INITIAL_PAYLOAD;
+const navElOf = tab => [...document.querySelectorAll('.sub-nav-item')].find(x => (x.getAttribute('onclick') || '').includes(`'${tab}'`)) || null;
+const selHas = (sel, v) => !!sel && [...sel.options].some(o => o.value === v);
+
+function routeRead() {
+    const h = decodeURIComponent((location.hash || '').replace(/^#\/?/, ''));
+    if (!h) return null;
+    const i = h.indexOf('?');
+    const tab = (i < 0 ? h : h.slice(0, i)).trim();
+    if (!TAB_META[tab]) return null;
+    return { tab, p: new URLSearchParams(i < 0 ? '' : h.slice(i + 1)) };
+}
+function routeBuild() {
+    const p = new URLSearchParams();
+    if (ROUTE_REPORT_TABS.includes(CURRENT_TAB)) {
+        const isWeek = CURRENT_TAB === 'week_overview' || CURRENT_TAB === 'leader_week';
+        const isLeader = CURRENT_TAB.startsWith('leader_');
+        ROUTE_FILTERS.forEach(([k, id]) => {
+            if ((k === 'tu' || k === 'den') && isWeek) return;
+            if ((k === 'tuTuan' || k === 'denTuan') && !isWeek) return;
+            if ((k === 'khach' || k === 'doi') && !isLeader) return;
+            if (k === 'dong' && isLeader) return;
+            const el = document.getElementById(id);
+            if (el && el.value && el.value !== 'ALL') p.set(k, el.value);
+        });
+    } else if (CURRENT_TAB === 'exec_report') {
+        p.set('mode', EXEC_MODE);
+        const per = document.getElementById('selExecPeriod'), team = document.getElementById('selExecTeam');
+        if (per && per.value) p.set('ky', per.value);
+        if (team && team.value && team.value !== 'ALL') p.set('doi', team.value);
+    } else if (CURRENT_TAB === 'ketoan_qt' && typeof QT !== 'undefined' && QT.ky) {
+        p.set('ky', String(QT.ky).replace('/', '-'));
+    }
+    const qs = p.toString().replace(/%2F/gi, '/');
+    return '#' + CURRENT_TAB + (qs ? '?' + qs : '');
+}
+/** Ghi trang hiện tại lên địa chỉ. push = true: tạo 1 mục lịch sử mới (đổi trang); false: thay mục hiện tại (đổi bộ lọc). */
+function routeSave(push) {
+    if (!routeOn() || ROUTE_APPLYING || !CURRENT_SESSION_AUTH) return;
+    const h = routeBuild();
+    if (h === location.hash) return;
+    try { history[push && ROUTE_READY ? 'pushState' : 'replaceState'](null, '', location.pathname + location.search + h); } catch (e) { }
+}
+function routeApplyFilters(p) {
+    if (ROUTE_REPORT_TABS.includes(CURRENT_TAB)) {
+        const y = document.getElementById('selYear');
+        if (p.get('nam') && selHas(y, p.get('nam')) && y.value !== p.get('nam')) { y.value = p.get('nam'); populatePeriodAndWeekSelectors(); populateCustomerDropdown(); }
+        ROUTE_FILTERS.forEach(([k, id]) => {
+            if (k === 'nam' || k === 'xe' || !p.has(k)) return;
+            const el = document.getElementById(id);
+            if (selHas(el, p.get(k))) el.value = p.get(k);
+        });
+        updateVehicleDropdownForCurrentTab();
+        const xe = document.getElementById('selVehicle');
+        if (p.has('xe') && selHas(xe, p.get('xe'))) xe.value = p.get('xe');
+        renderAll();
+    } else if (CURRENT_TAB === 'exec_report') {
+        const m = p.get('mode');
+        if ((m === 'ky' || m === 'week') && m !== EXEC_MODE) setExecMode(m);
+        const per = document.getElementById('selExecPeriod'), team = document.getElementById('selExecTeam');
+        let changed = false;
+        if (p.has('doi') && selHas(team, p.get('doi')) && team.value !== p.get('doi')) { team.value = p.get('doi'); changed = true; }
+        if (p.has('ky') && selHas(per, p.get('ky')) && per.value !== p.get('ky')) { per.value = p.get('ky'); changed = true; }
+        if (changed) renderExecReport();
+    }
+}
+/** Mở trang theo địa chỉ. Trả về true nếu địa chỉ có #trang hợp lệ. */
+function routeRestore() {
+    const r = routeOn() && routeRead();
+    if (!r) { ROUTE_READY = true; routeSave(false); return false; }
+    ROUTE_APPLYING = true;
+    try {
+        const ky = (r.p.get('ky') || '').replace('-', '/');
+        const kyOk = r.tab === 'ketoan_qt' && typeof QT !== 'undefined' && /^\d{2}\/\d{4}$/.test(ky) && ky !== QT.ky;
+        if (r.tab === CURRENT_TAB && document.querySelector('.sub-nav-item.active')) {
+            if (kyOk) qtLoad(ky);   // cùng trang Quyết toán, khác kỳ: qtLoad tự hỏi lưu nếu còn ô chưa lưu
+        } else {
+            if (kyOk && !(typeof qtDirtyCount === 'function' && qtDirtyCount())) QT.ky = ky;
+            switchTabImpl(r.tab, navElOf(r.tab));
+        }
+        if (CURRENT_TAB === r.tab) routeApplyFilters(r.p);   // tab không đủ quyền → switchTabImpl đã đưa về trang đầu theo vai trò
+    } finally { ROUTE_APPLYING = false; }
+    ROUTE_READY = true;
+    routeSave(false);
+    return true;
+}
+function routeReapplyFilters() {
+    const r = routeOn() && routeRead();
+    if (!r || r.tab !== CURRENT_TAB) return;
+    ROUTE_APPLYING = true;
+    try { routeApplyFilters(r.p); } finally { ROUTE_APPLYING = false; }
+}
+if (routeOn()) {
+    window.addEventListener('popstate', () => { if (CURRENT_SESSION_AUTH && START_VIEW_DONE) routeRestore(); });
+    document.addEventListener('change', e => { if (e.target && ROUTE_WATCH_IDS.has(e.target.id)) setTimeout(() => routeSave(false), 0); });
 }
 
 // ================= ĐĂNG NHẬP & PHIÊN (mã phiên do Apps Script cấp, không lưu mật khẩu/mã băm) =================
@@ -2418,7 +2527,9 @@ function renderDataChecks() {
 
 function switchTab(tabName, el) {
     const t = perfNow();
+    const prevTab = CURRENT_TAB;
     switchTabImpl(tabName, el);
+    routeSave(prevTab !== CURRENT_TAB);
     const label = (el && el.innerText) || tabName;
     ALC_PERF.tabs.push({ tab: label.trim().slice(0, 40), ms: Math.round(perfNow() - t) });
     updatePerfChip();
@@ -4134,6 +4245,7 @@ function setExecMode(m) {
     document.getElementById('selExecPeriod').innerHTML = '';
     renderExecReport();
     setTimeout(resizeExecCharts, 60);   // khung biểu đồ đổi kích thước khi đổi Tuần / Tháng
+    routeSave(false);
 }
 
 function isoWeekOf(d) {
@@ -4673,6 +4785,7 @@ function qtKyOptions() {
 async function qtLoad(ky) {
     if (qtDirtyCount() || QT.saving) return qtFlushThen(() => { qtClearPending(); return qtLoad(ky); });
     QT.ky = ky; qtClearPending();
+    if (typeof routeSave === 'function' && typeof CURRENT_TAB !== 'undefined' && CURRENT_TAB === 'ketoan_qt') routeSave(false);   // ghi kỳ lên địa chỉ (F5 giữ kỳ)
     qtRender(true);
     const res = await callApi('qt_get', { ky });
     QT.data = res && res.ok ? res : { ok: false, message: (res && res.message) || 'Lỗi tải dữ liệu.' };

@@ -35,6 +35,9 @@ a.f:active { background:#095a86; }
 .day::before, .day::after { content:''; flex:1; height:2px; background:var(--line-2,#CBD5E1); }
 .day span { white-space:nowrap; } .day small { font-weight:500; color:var(--muted); margin-left:6px; }
 dd.trong { color:transparent; }
+.tim { margin-top:10px; position:relative; }
+.tim input { width:100%; border:0; border-radius:8px; padding:9px 34px 9px 12px; font-size:15px; background:#fff; color:var(--ink); }
+.tim button { position:absolute; right:4px; top:4px; background:none; border:0; color:var(--muted); font-size:18px; padding:2px 8px; }
 .msg { text-align:center; color:var(--muted); padding:48px 16px; line-height:1.6; }
 .spin { display:inline-block; width:14px; height:14px; border:2px solid #CBD5E1; border-top-color:transparent; border-radius:50%; animation:r .8s linear infinite; vertical-align:-2px; }
 @keyframes r { to { transform:rotate(360deg); } }
@@ -44,6 +47,7 @@ dd.trong { color:transparent; }
 <div class="top">
   <div class="xe" id="xe">Lệnh của xe</div>
   <div class="sub"><span id="sub">Đang tải…</span><button id="rf" type="button">↻ Tải lại</button></div>
+  <div class="tim"><input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Tìm số booking hoặc số cont"><button id="xq" type="button" aria-label="Xoá" hidden>×</button></div>
 </div>
 <main id="list"><div class="msg"><span class="spin"></span> Đang tải lệnh…</div></main>
 <script>
@@ -66,7 +70,19 @@ function goiApi(qs, lan) {
 }
 function gio() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
 
-function ve(kq) {
+var duLieu = null;
+function gon(s) { return String(s || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function loc() {
+  if (!duLieu || !duLieu.ok) return;
+  var q = gon($('q').value); $('xq').hidden = !q;
+  if (!q) { ve(duLieu, true); return; }
+  var kq = { ok: true, xe: duLieu.xe, tai_xe: duLieu.tai_xe, lenh: duLieu.lenh.filter(function (l) {
+    return gon(l.booking).indexOf(q) >= 0 || gon(l.cont).indexOf(q) >= 0; }) };
+  ve(kq, true);
+  if (!kq.lenh.length) $('list').innerHTML = '<div class="msg">Không thấy lệnh có booking / cont "' + esc($('q').value) + '" trong 7 ngày gần nhất.</div>';
+}
+function ve(kq, daLoc) {
+  if (!daLoc) { duLieu = kq; if (gon($('q').value)) { loc(); return; } }
   if (!kq.ok) { $('sub').textContent = ''; $('list').innerHTML = '<div class="msg">' + esc(kq.message) + '.<br>Liên hệ điều độ để lấy lại link.</div>'; return; }
   $('xe').textContent = kq.xe; document.title = 'Lệnh ' + kq.xe;
   $('sub').textContent = (kq.tai_xe || '') + ' · ' + kq.lenh.length + ' lệnh · ' + gio();
@@ -104,6 +120,8 @@ function tai() {
     .catch(function () { $('sub').textContent = 'Không tải được – kiểm tra mạng rồi bấm Tải lại'; });
 }
 $('rf').onclick = tai;
+$('q').oninput = loc;
+$('xq').onclick = function () { $('q').value = ''; loc(); $('q').focus(); };
 document.addEventListener('visibilitychange', function () { if (!document.hidden) tai(); });
 setInterval(function () { if (!document.hidden) tai(); }, 120000);
 tai();

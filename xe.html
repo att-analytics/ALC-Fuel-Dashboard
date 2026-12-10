@@ -21,6 +21,7 @@ main { padding:12px; max-width:560px; margin:0 auto; }
 .tag { background:var(--brand-50); color:var(--brand-700); border-radius:6px; padding:2px 8px; font-size:12px; font-weight:600; }
 .bk { font-size:18px; font-weight:700; }
 .ht { color:var(--muted); font-size:14px; }
+.lc { margin-left:auto; background:#0B1B2B; color:#fff; border-radius:6px; padding:2px 8px; font-size:13px; font-weight:700; white-space:nowrap; }
 dl { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; margin:10px 0 2px; font-size:14px; }
 dt { color:var(--muted); } dd { color:var(--ink-2); font-weight:500; }
 .gc { display:none; background:var(--warn-bg); color:#7C2D12; border-radius:8px; padding:9px 10px; margin-top:10px; font-size:14px; white-space:pre-wrap; }
@@ -88,8 +89,8 @@ function ve(kq, daLoc) {
   $('sub').textContent = (kq.tai_xe || '') + ' · ' + kq.lenh.length + ' lệnh · ' + gio();
   if (!kq.lenh.length) { $('list').innerHTML = '<div class="msg">Chưa có lệnh nào.<br>Khi điều độ gửi lệnh, lệnh sẽ hiện ở đây.</div>'; return; }
   function the(l) {
-    // Loại cont, TG đóng hàng, Ghi chú luôn hiện (trống thì để trống); các dòng khác chỉ hiện khi có
-    var rows = [['Khách', l.khach], ['Lấy rỗng', l.noi_nhan], ['Kho đóng', l.kho], ['Nơi hạ', l.noi_ha], ['Loại cont', l.loai_cont, 1],
+    // Loại cont nằm cạnh số booking / hãng tàu (chủ ATT 11/12). TG đóng hàng, Ghi chú luôn hiện (trống thì để trống); các dòng khác chỉ hiện khi có
+    var rows = [['Khách', l.khach], ['Lấy rỗng', l.noi_nhan], ['Kho đóng', l.kho], ['Nơi hạ', l.noi_ha],
       ['TG đóng hàng', l.tg, 1], ['Mooc', l.mooc], ['Số cont', l.cont], ['Ghi chú', l.ghi_chu, 1]]
       .filter(function (x) { return x[2] || String(x[1] || '').trim(); })
       .map(function (x) { var v = String(x[1] || '').trim(); return '<dt>' + x[0] + '</dt><dd' + (v ? '' : ' class="trong"') + '>' + (v ? esc(v) : '–') + '</dd>'; }).join('');
@@ -98,7 +99,9 @@ function ve(kq, daLoc) {
         : '<span class="cho">⏳ ' + esc(f.ten) + ' – đang tải lên, mở lại sau ít phút</span>';
     }).join('') || '<span class="cho">Chưa có chứng từ – điều độ sẽ bổ sung</span>';
     return '<div class="card"><div class="head"><span class="tag">' + esc(l.loai) + '</span><span class="bk">' + esc(l.booking) +
-      '</span><span class="ht">' + esc(l.hang_tau) + '</span></div><dl>' + rows + '</dl>' +
+      '</span><span class="ht">' + esc(l.hang_tau) + '</span>' +
+      (String(l.loai_cont || '').trim() ? '<span class="lc">' + esc(String(l.loai_cont).replace(/x/g, '×')) + '</span>' : '') +
+      '</div><dl>' + rows + '</dl>' +
       '<div class="files">' + files + '</div>' +
       '<div class="time">Gửi lúc ' + esc(l.gui_luc) + '</div></div>';
   }

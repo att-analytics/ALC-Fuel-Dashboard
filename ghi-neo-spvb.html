@@ -128,9 +128,9 @@ button, input { font: inherit; color: inherit; }
 </header>
 
 <div class="wrap">
-  <section class="panel bar" aria-label="Gửi file NEO LẠP">
+  <section class="panel bar" aria-label="Gửi file NEO LAP">
     <div class="acts">
-      <button class="btn btn-main" id="btnFile" type="button" title="Chọn hoặc kéo thả file NEO LẠP (.xlsx) vào bất kỳ đâu trên trang">Gửi file NEO LẠP<small>kéo thả hoặc chọn · 2–5 phút</small></button>
+      <button class="btn btn-main" id="btnFile" type="button" title="Chọn hoặc kéo thả file NEO LAP (.xlsx) vào bất kỳ đâu trên trang">Gửi file NEO LAP<small>kéo thả hoặc chọn · 2–5 phút</small></button>
       <input type="file" id="file" accept=".xlsx" hidden>
     </div>
     <div class="prog" id="prog" hidden>
@@ -141,7 +141,7 @@ button, input { font: inherit; color: inherit; }
     <span class="robot" id="robot"></span>
   </section>
   <div class="msg" id="msg"></div>
-  <p class="hint">Gửi file NEO LẠP đã có <b>số cont, số xe</b> (để trống giờ). Robot tra Leader lấy <b>giờ vào kho</b> (Ngày HT lệnh vào SPVB Đức Hoà),
+  <p class="hint">Gửi file NEO LAP (Long An Pepsico) đã có <b>số cont, số xe</b> (để trống giờ). Robot tra Leader lấy <b>giờ vào kho</b> (Ngày HT lệnh vào SPVB Đức Hoà),
     tải GPS xe kéo cont rỗng ra để lấy <b>giờ ra cổng</b>, rồi điền <b>tổng thời gian chờ</b>. Cont chưa trả rỗng hoặc thiếu dữ liệu sẽ để trống và ghi rõ lý do ở cột Ghi chú.</p>
 
   <section class="panel res" id="res"><div class="empty"><b>Đang tải…</b></div></section>
@@ -259,7 +259,7 @@ async function refresh() {
 function pickFile(f) {
   if (!f) return;
   if (busy(REQ)) { say("Robot đang điền file trước – chờ xong rồi gửi tiếp.", "bad"); return; }
-  if (!/\.xlsx$/i.test(f.name)) { say("Chỉ nhận file Excel .xlsx theo mẫu NEO LẠP. File .xls cũ: mở bằng Excel rồi lưu lại dạng .xlsx.", "bad"); return; }
+  if (!/\.xlsx$/i.test(f.name)) { say("Chỉ nhận file Excel .xlsx theo mẫu NEO LAP. File .xls cũ: mở bằng Excel rồi lưu lại dạng .xlsx.", "bad"); return; }
   if (f.size > 10 * 1024 * 1024) { say("File lớn hơn 10 MB.", "bad"); return; }
   say("Đang tải file lên…");
   $("btnFile").disabled = true;
@@ -303,7 +303,7 @@ const gioPhut = m => m == null ? "" : `${Math.floor(m / 60)}:${String(m % 60).pa
 function renderAll() {
   const it = LOG.find(x => x.id === KQ_ID) || null;
   if (!it || !KQ) {
-    $("res").innerHTML = `<div class="empty"><b>Chưa có file nào được điền</b>Bấm “Gửi file NEO LẠP” hoặc kéo thả file vào trang.</div>`;
+    $("res").innerHTML = `<div class="empty"><b>Chưa có file nào được điền</b>Bấm “Gửi file NEO LAP” hoặc kéo thả file vào trang.</div>`;
   } else {
     const du = KQ.du === KQ.so_cont;
     const rows = KQ.dong.map(d => `<tr class="${d.ra ? "" : "miss"}">
